@@ -204,7 +204,7 @@ fun LoveButtonScreen() {
         ) {
             ComplimentCard(
                 compliment = compliment,
-                isFavorite = compliment != null && favorites.contains(compliment),
+                isFavorite = compliment?.let { favorites.contains(it) } == true,
                 palette = palette,
                 onFavorite = ::toggleFavorite
             )
