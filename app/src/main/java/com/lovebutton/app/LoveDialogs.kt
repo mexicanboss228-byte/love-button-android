@@ -1,0 +1,167 @@
+package com.lovebutton.app
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lovebutton.app.data.ComplimentEntry
+
+@Composable
+fun MessageDialog(title: String, message: String, palette: LovePalette, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.backgroundTop,
+        title = { Text(title, color = palette.deepAccent, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center) },
+        text = { Text(message, color = palette.text, fontFamily = FontFamily.Serif, fontSize = 17.sp, lineHeight = 25.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Закрыть", color = palette.accent) } }
+    )
+}
+
+@Composable
+fun HugDialog(palette: LovePalette, onDismiss: () -> Unit) {
+    val transition = rememberInfiniteTransition(label = "hug-heart")
+    val scale by transition.animateFloat(0.94f, 1.08f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "hug-scale")
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.backgroundTop,
+        title = { Text("Обнимашки для тебя", color = palette.deepAccent, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("🤗", fontSize = 62.sp, modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale })
+                Spacer(Modifier.height(10.dp))
+                Text("Иди сюда, солнышко. Крепко-крепко обнимаю тебя и никуда не отпускаю. ❤️", color = palette.text, fontFamily = FontFamily.Serif, fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Center)
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Обнимаю в ответ ❤️", color = palette.accent) } }
+    )
+}
+
+@Composable
+fun WhenDialog(palette: LovePalette, onChoose: (String, String) -> Unit, onDismiss: () -> Unit) {
+    val moments = listOf(
+        "Когда грустно" to "Пожалуйста, помни: тебе не нужно притворяться сильной каждую минуту. Я рядом, я верю в тебя и очень хочу, чтобы ты улыбнулась. ❤️",
+        "Когда скучаешь" to "Закрой на секунду глаза и представь мои объятия. Расстояние разделяет города, но не делает мою любовь меньше.",
+        "Когда сомневаешься в себе" to "Посмотри на себя чуть добрее. Ты гораздо прекраснее, сильнее и ценнее, чем иногда думаешь.",
+        "Когда нужен отдых" to "Ты не обязана всё успевать и со всем справляться. Можно выдохнуть, отдохнуть и просто побыть собой.",
+        "Когда хочется любви" to "Я люблю тебя не за идеальность, а за то, что ты — это ты. Моё любимое солнышко."
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.backgroundTop,
+        title = { Text("Открой, когда…", color = palette.deepAccent, fontFamily = FontFamily.Serif) },
+        text = {
+            Column {
+                Text("Выбери момент — здесь есть слова именно для него.", color = palette.text, fontSize = 13.sp)
+                moments.forEach { (title, message) ->
+                    TextButton(onClick = { onChoose(title, message) }, modifier = Modifier.fillMaxWidth()) {
+                        Text(title, color = palette.accent)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Назад", color = palette.accent) } }
+    )
+}
+
+@Composable
+fun ThemeSelectionDialog(current: LovePalette, onSelect: (LovePalette) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = current.backgroundTop,
+        title = { Text("Выбери настроение", color = current.deepAccent, fontFamily = FontFamily.Serif) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LovePalette.values().forEach { option ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                            .background(option.backgroundMiddle)
+                            .border(if (option == current) 2.dp else 1.dp, if (option == current) option.accent else option.softAccent.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                            .clickable { onSelect(option) }.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(30.dp).clip(CircleShape).background(option.accent))
+                        Spacer(Modifier.width(12.dp))
+                        Text(option.title, color = option.text, fontWeight = if (option == current) FontWeight.Bold else FontWeight.Normal)
+                        Spacer(Modifier.weight(1f))
+                        Text(if (option == current) "✓" else "", color = option.accent, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Готово", color = current.accent) } }
+    )
+}
+
+@Composable
+fun DebugDialog(
+    historyCount: Int,
+    favoriteCount: Int,
+    surpriseProgress: Pair<Int, Int>,
+    palette: LovePalette,
+    onOpenFeature: (String) -> Unit,
+    onClearHistory: () -> Unit,
+    onResetSurprise: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val actions = listOf(
+        "Проверить календарь" to "calendar",
+        "Проверить личное послание" to "personal",
+        "Проверить объятие" to "hug",
+        "Проверить сюрприз" to "surprise",
+        "Проверить секретное сердечко" to "secret",
+        "Проверить «Открой, когда…»" to "when",
+        "Открыть выбор оформления" to "themes"
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.backgroundTop,
+        title = { Text("Диагностика Love Button", color = palette.deepAccent) },
+        text = {
+            Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+                Text("Записей в календаре: $historyCount", color = palette.text)
+                Text("Избранное: $favoriteCount", color = palette.text)
+                Text("До сюрприза: ${surpriseProgress.first} из ${surpriseProgress.second}", color = palette.text, fontSize = 12.sp)
+                Spacer(Modifier.height(8.dp))
+                actions.forEach { (label, action) ->
+                    TextButton(onClick = { onOpenFeature(action) }, modifier = Modifier.fillMaxWidth()) { Text(label, color = palette.accent) }
+                }
+                TextButton(onClick = onResetSurprise, modifier = Modifier.fillMaxWidth()) { Text("Сбросить интервал сюрприза", color = palette.deepAccent) }
+                TextButton(onClick = onClearHistory, modifier = Modifier.fillMaxWidth()) { Text("Очистить календарь", color = Color(0xFFB34358)) }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Готово", color = palette.accent) } }
+    )
+}
+
+@Composable
+fun ClearHistoryDialog(palette: LovePalette, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.backgroundTop,
+        title = { Text("Очистить календарь?", color = palette.deepAccent) },
+        text = { Text("Все сохранённые отметки и тексты комплиментов из календаря будут удалены. Избранное останется.", color = palette.text) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Очистить", color = Color(0xFFB34358)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Отмена", color = palette.accent) } }
+    )
+}
