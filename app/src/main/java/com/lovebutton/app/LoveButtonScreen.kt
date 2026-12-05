@@ -307,6 +307,8 @@ fun LoveButtonScreen() {
             current = palette,
             onSelect = { selected ->
                 palette = selected
+                // Обновляем текст под выбранное настроение, не создавая запись в календаре.
+                compliment = ComplimentRepository.all(selected.name).firstOrNull()
                 store.saveTheme(selected.name)
                 activeDialog = ActiveDialog.NONE
             },
