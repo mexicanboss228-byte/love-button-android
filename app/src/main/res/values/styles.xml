@@ -1,0 +1,10 @@
+<resources>
+    <style name="Theme.LoveButton" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:statusBarColor">#FFF7F5</item>
+        <item name="android:navigationBarColor">#FFF0F1</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowActionModeOverlay">true</item>
+    </style>
+</resources>
