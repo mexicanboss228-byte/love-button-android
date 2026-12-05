@@ -7,11 +7,15 @@ on:
     branches: [ main ]
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: android-ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
-    name: Build debug APK
+    name: Build and publish installable APK
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -38,12 +42,20 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
-      - name: Build and test
+      - name: Run unit tests and build APK
         run: gradle testDebugUnitTest assembleDebug
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: love-button-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
+      - name: Prepare directly installable APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk LoveButton.apk
+
+      - name: Publish APK as a GitHub Release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" LoveButton.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Love Button Android build ${GITHUB_RUN_NUMBER}" \
+            --notes "Installable Android APK. Download LoveButton.apk and open it on your Android phone." \
+            --latest
