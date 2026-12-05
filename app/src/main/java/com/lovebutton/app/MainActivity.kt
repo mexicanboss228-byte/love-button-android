@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -37,10 +38,12 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lovebutton.app.data.ComplimentRepository
 import com.lovebutton.app.ui.theme.LoveButtonTheme
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val Rose = Color(0xFFD85C87)
@@ -70,8 +74,157 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             LoveButtonTheme {
-                LoveButtonScreen()
+                var showIntro by rememberSaveable { mutableStateOf(true) }
+
+                Crossfade(
+                    targetState = showIntro,
+                    animationSpec = tween(durationMillis = 420),
+                    label = "launch-screen-transition"
+                ) { showIntroScreen ->
+                    if (showIntroScreen) {
+                        LaunchIntroScreen(onFinished = { showIntro = false })
+                    } else {
+                        LoveButtonScreen()
+                    }
+                }
             }
+        }
+    }
+}
+
+
+@Composable
+private fun LaunchIntroScreen(onFinished: () -> Unit) {
+    val heartScale = remember { Animatable(0.72f) }
+    val messageAlpha = remember { Animatable(0f) }
+    val loveAlpha = remember { Animatable(0f) }
+    val screenAlpha = remember { Animatable(1f) }
+
+    val pulse by rememberInfiniteTransition(label = "intro-heart-pulse").animateFloat(
+        initialValue = 1f,
+        targetValue = 1.035f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "intro-heart-scale"
+    )
+
+    LaunchedEffect(Unit) {
+        heartScale.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(dampingRatio = 0.50f, stiffness = 320f)
+        )
+        delay(100)
+        messageAlpha.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 500, easing = FastOutSlowInEasing)
+        )
+        delay(100)
+        loveAlpha.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 450, easing = FastOutSlowInEasing)
+        )
+        delay(1150)
+        screenAlpha.animateTo(
+            targetValue = 0f,
+            animationSpec = tween(durationMillis = 380)
+        )
+        onFinished()
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = screenAlpha.value }
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        Color(0xFFFFF8F5),
+                        Color(0xFFFFEEF1),
+                        Color(0xFFFFE5ED)
+                    )
+                )
+            )
+            .safeDrawingPadding()
+    ) {
+        BackgroundSparkles(modifier = Modifier.fillMaxSize())
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(204.dp)
+                    .graphicsLayer {
+                        scaleX = heartScale.value * pulse
+                        scaleY = heartScale.value * pulse
+                    }
+                    .background(Rose.copy(alpha = 0.09f), CircleShape)
+                    .border(1.dp, Color.White.copy(alpha = 0.55f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(154.dp)
+                        .shadow(
+                            elevation = 18.dp,
+                            shape = CircleShape,
+                            ambientColor = Rose.copy(alpha = 0.24f),
+                            spotColor = Rose.copy(alpha = 0.30f)
+                        )
+                        .clip(CircleShape)
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(Color(0xFFF49FBA), Color(0xFFD85C87))
+                            )
+                        )
+                        .border(1.5.dp, Color.White.copy(alpha = 0.72f), CircleShape),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "♥",
+                        color = Color.White,
+                        fontSize = 82.sp,
+                        lineHeight = 88.sp
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(30.dp))
+
+            Text(
+                text = "это приложение\\nсделано только для тебя!",
+                modifier = Modifier.graphicsLayer {
+                    alpha = messageAlpha.value
+                    translationY = (1f - messageAlpha.value) * 16.dp.toPx()
+                },
+                color = Ink,
+                fontFamily = FontFamily.Serif,
+                fontSize = 23.sp,
+                lineHeight = 32.sp,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Text(
+                text = "❤️С любовью!❤️",
+                modifier = Modifier.graphicsLayer {
+                    alpha = loveAlpha.value
+                    translationY = (1f - loveAlpha.value) * 12.dp.toPx()
+                },
+                color = DeepRose,
+                fontFamily = FontFamily.Serif,
+                fontSize = 23.sp,
+                lineHeight = 30.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }
