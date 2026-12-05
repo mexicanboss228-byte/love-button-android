@@ -32,18 +32,24 @@
 4. Подключи Android-телефон с включённой отладкой по USB либо запусти эмулятор.
 5. Нажми **Run**.
 
-В проект добавлены скрипты `gradlew` и `gradlew.bat`: при первом запуске они скачивают официальный Gradle 9.6.0 в локальный кэш пользователя и затем запускают сборку. Это bootstrap-скрипты без бинарного wrapper JAR, поэтому для первого запуска нужен интернет и `curl`/`unzip` (macOS/Linux) либо PowerShell (Windows).
-
 ## Сборка APK
 
+На macOS/Linux:
+
 ```bash
-./gradlew assembleDebug
+sh gradlew assembleDebug
 ```
 
-На Windows используй `gradlew.bat assembleDebug`.
+На Windows:
 
-APK будет в `app/build/outputs/apk/debug/app-debug.apk`.
+```bat
+gradlew.bat assembleDebug
+```
 
-## GitHub
+Скрипты при первом запуске скачивают Gradle 9.6.0 в локальный кэш. APK будет в `app/build/outputs/apk/debug/app-debug.apk`.
+
+## GitHub Actions
+
+При каждом push в `main` GitHub Actions запускает unit-тесты и сборку debug APK. Готовый APK прикрепляется к успешному запуску как артефакт `love-button-debug-apk`.
 
 Этот репозиторий самостоятельный и не связан с BerryQin.
