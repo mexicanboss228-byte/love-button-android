@@ -411,7 +411,7 @@ private fun MainHeartButton(
         )
         Text(
             "НАЖМИ",
-            color = Color.White,
+            color = palette.text,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.7.sp,
