@@ -41,7 +41,7 @@ fun HistoryCalendarDialog(
     var selectedMonth by remember { mutableStateOf(LocalDate.now().withDayOfMonth(1)) }
     var selectedDate by remember { mutableStateOf(LocalDate.now()) }
     var showFavorites by remember { mutableStateOf(false) }
-    val monthFormatter = remember { DateTimeFormatter.ofPattern("LLLL yyyy", Locale("ru")) }
+    val monthFormatter = remember { DateTimeFormatter.ofPattern("LLLL yyyy", Locale.forLanguageTag("ru")) }
     val dateFormatter = remember { DateTimeFormatter.ofPattern("d MMMM", Locale("ru")) }
     val timeFormatter = remember { DateTimeFormatter.ofPattern("HH:mm", Locale.getDefault()) }
 
