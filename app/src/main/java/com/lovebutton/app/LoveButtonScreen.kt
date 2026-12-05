@@ -1,6 +1,11 @@
 package com.lovebutton.app
 
+import android.content.Context
+import android.os.Build
 import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
@@ -35,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -52,7 +58,7 @@ import com.lovebutton.app.data.ComplimentRepository
 import com.lovebutton.app.data.LocalLoveStore
 import kotlinx.coroutines.launch
 
-private const val APP_VERSION_LABEL = "1.3.0"
+private const val APP_VERSION_LABEL = "1.4.0"
 
 private enum class ActiveDialog {
     NONE, MESSAGE, HUG, WHEN, CALENDAR, THEMES, DEBUG, CLEAR_HISTORY
@@ -75,6 +81,29 @@ private val secretMessages = listOf(
     "Я надеюсь, ты никогда не забываешь, насколько ты дорога мне.",
     "Если бы можно было сохранить один звук навсегда, я бы сохранил твой смех."
 )
+
+private fun vibrateForHug(context: Context) {
+    try {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        } ?: return
+
+        if (!vibrator.hasVibrator()) return
+        val timings = longArrayOf(0, 55, 55, 85, 75, 120)
+        val amplitudes = intArrayOf(0, 95, 0, 150, 0, 205)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(180)
+        }
+    } catch (_: SecurityException) {
+        // Вибрация необязательна: приложение продолжает работать, даже если устройство её блокирует.
+    }
+}
 
 @Composable
 fun LoveButtonScreen() {
@@ -122,6 +151,10 @@ fun LoveButtonScreen() {
         openMessage("Только между нами…", secretMessages.random())
     }
 
+    fun openHug() {
+        activeDialog = ActiveDialog.HUG
+    }
+
     fun openDebugFeature(action: String) {
         when (action) {
             "calendar" -> activeDialog = ActiveDialog.CALENDAR
@@ -129,7 +162,7 @@ fun LoveButtonScreen() {
                 "Для тебя, Диана ♡",
                 "Диана, солнышко моё любимое, я очень тебя люблю!!"
             )
-            "hug" -> activeDialog = ActiveDialog.HUG
+            "hug" -> openHug()
             "surprise" -> openSurprise()
             "secret" -> openSecret()
             "when" -> activeDialog = ActiveDialog.WHEN
@@ -170,12 +203,14 @@ fun LoveButtonScreen() {
             .background(Brush.verticalGradient(colors = listOf(palette.backgroundTop, palette.backgroundMiddle, palette.backgroundBottom)))
             .safeDrawingPadding()
     ) {
-        Image(
-            painter = painterResource(palette.backgroundRes),
-            contentDescription = null,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
+        Crossfade(targetState = palette.backgroundRes, label = "theme-wallpaper") { backgroundRes ->
+            Image(
+                painter = painterResource(backgroundRes),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
         Box(
             modifier = Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
@@ -196,16 +231,18 @@ fun LoveButtonScreen() {
             onThemes = { activeDialog = ActiveDialog.THEMES }
         )
 
-        Image(
-            painter = painterResource(palette.heartRes),
-            contentDescription = "Личное послание для Дианы",
-            modifier = Modifier.align(Alignment.Center).offset(y = (-178).dp)
-                .size(82.dp).graphicsLayer { alpha = 0.36f }
-                .clickable {
-                    openMessage("Для тебя, Диана", "Диана, солнышко моё любимое, я очень тебя люблю!!")
-                },
-            contentScale = ContentScale.Fit
-        )
+        Crossfade(targetState = palette.heartRes, label = "theme-heart-decoration") { heartRes ->
+            Image(
+                painter = painterResource(heartRes),
+                contentDescription = "Личное послание для Дианы",
+                modifier = Modifier.align(Alignment.Center).offset(y = (-178).dp)
+                    .size(82.dp).graphicsLayer { alpha = 0.36f }
+                    .clickable {
+                        openMessage("Для тебя, Диана", "Диана, солнышко моё любимое, я очень тебя люблю!!")
+                    },
+                contentScale = ContentScale.Fit
+            )
+        }
 
         MainHeartButton(
             pulse = pulse,
@@ -228,14 +265,14 @@ fun LoveButtonScreen() {
             )
             Spacer(Modifier.height(12.dp))
             Button(
-                onClick = { activeDialog = ActiveDialog.HUG },
+                onClick = ::openHug,
                 modifier = Modifier.height(44.dp),
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = palette.accent)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
-                        painter = painterResource(palette.heartRes),
+                        painter = painterResource(R.drawable.ic_hug),
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
                         contentScale = ContentScale.Fit
@@ -287,7 +324,11 @@ fun LoveButtonScreen() {
         ActiveDialog.MESSAGE -> MessageDialog(dialogTitle, dialogMessage, palette) {
             activeDialog = ActiveDialog.NONE
         }
-        ActiveDialog.HUG -> HugDialog(palette) { activeDialog = ActiveDialog.NONE }
+        ActiveDialog.HUG -> HugDialog(
+            palette = palette,
+            onHugAgain = { vibrateForHug(context) },
+            onDismiss = { activeDialog = ActiveDialog.NONE }
+        )
         ActiveDialog.WHEN -> WhenDialog(
             palette = palette,
             onChoose = { title, message -> openMessage(title, message) },
@@ -506,21 +547,62 @@ private fun SecretHeart(modifier: Modifier, palette: LovePalette, onClick: () ->
 
 @Composable
 private fun LoveBackgroundSparkles(modifier: Modifier, palette: LovePalette) {
+    val transition = rememberInfiniteTransition(label = "floating-theme-particles")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(8200, easing = androidx.compose.animation.core.LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "particle-drift"
+    )
+    val shimmer by transition.animateFloat(
+        initialValue = 0.28f,
+        targetValue = 0.88f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1350, easing = FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "particle-shimmer"
+    )
+
     Canvas(modifier = modifier) {
-        drawCircle(Color.White.copy(alpha = 0.20f), radius = 115.dp.toPx(), center = Offset(size.width * 0.05f, size.height * 0.28f))
-        drawCircle(palette.softAccent.copy(alpha = 0.15f), radius = 90.dp.toPx(), center = Offset(size.width * 0.96f, size.height * 0.68f))
-        drawCircle(Color.White.copy(alpha = 0.16f), radius = 58.dp.toPx(), center = Offset(size.width * 0.90f, size.height * 0.18f))
-        val points = listOf(
-            Offset(0.16f, 0.18f), Offset(0.82f, 0.30f), Offset(0.12f, 0.70f),
-            Offset(0.88f, 0.82f), Offset(0.72f, 0.12f), Offset(0.30f, 0.84f),
-            Offset(0.93f, 0.48f), Offset(0.06f, 0.48f)
-        )
-        points.forEachIndexed { index, point ->
-            drawCircle(
-                color = if (index % 2 == 0) Color.White.copy(alpha = 0.36f) else palette.softAccent.copy(alpha = 0.28f),
-                radius = if (index % 2 == 0) 2.5.dp.toPx() else 1.7.dp.toPx(),
-                center = Offset(size.width * point.x, size.height * point.y)
-            )
+        drawCircle(Color.White.copy(alpha = 0.13f), radius = 115.dp.toPx(), center = Offset(size.width * 0.05f, size.height * 0.28f))
+        drawCircle(palette.softAccent.copy(alpha = 0.13f), radius = 90.dp.toPx(), center = Offset(size.width * 0.96f, size.height * 0.68f))
+        drawCircle(Color.White.copy(alpha = 0.10f), radius = 58.dp.toPx(), center = Offset(size.width * 0.90f, size.height * 0.18f))
+
+        for (index in 0 until 24) {
+            val x = size.width * (((index * 41) % 97) / 100f + 0.015f)
+            val speed = 0.18f + (index % 5) * 0.055f
+            val y = size.height * (((index * 17) % 100) / 100f + phase * speed).rem(1.08f)
+            val pulseAlpha = (0.25f + shimmer * (0.32f + (index % 3) * 0.12f)).coerceIn(0.18f, 0.82f)
+            val point = Offset(x, y)
+
+            when (palette) {
+                LovePalette.ROSE -> {
+                    rotate(degrees = (index * 19f) % 70f - 35f, pivot = point) {
+                        drawOval(
+                            color = Color(0xFFFFF1F6).copy(alpha = pulseAlpha),
+                            topLeft = Offset(x - 2.2.dp.toPx(), y - 5.dp.toPx()),
+                            size = androidx.compose.ui.geometry.Size(4.4.dp.toPx(), 10.dp.toPx())
+                        )
+                    }
+                }
+                LovePalette.NIGHT -> {
+                    drawLine(
+                        color = Color(0xFFFF637B).copy(alpha = pulseAlpha),
+                        start = Offset(x - 2.dp.toPx(), y + 3.dp.toPx()),
+                        end = Offset(x + 2.5.dp.toPx(), y - 3.dp.toPx()),
+                        strokeWidth = 1.5.dp.toPx()
+                    )
+                    drawCircle(Color(0xFFFFB8C6).copy(alpha = pulseAlpha * 0.7f), 1.1.dp.toPx(), point)
+                }
+                LovePalette.PEACH -> {
+                    drawCircle(Color(0xFFFFD18B).copy(alpha = pulseAlpha), (1.2f + (index % 3) * 0.5f).dp.toPx(), point)
+                    drawCircle(Color.White.copy(alpha = pulseAlpha * 0.55f), 3.dp.toPx(), point)
+                }
+            }
         }
     }
 }

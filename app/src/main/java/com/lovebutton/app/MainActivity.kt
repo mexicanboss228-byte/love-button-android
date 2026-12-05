@@ -100,7 +100,7 @@ private fun LaunchIntroScreen(onFinished: () -> Unit) {
             .safeDrawingPadding()
     ) {
         Image(
-            painter = painterResource(R.drawable.bg_gentle),
+            painter = painterResource(R.drawable.bg_gentle_art),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop
