@@ -15,6 +15,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,6 +37,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -49,7 +52,7 @@ import com.lovebutton.app.data.ComplimentRepository
 import com.lovebutton.app.data.LocalLoveStore
 import kotlinx.coroutines.launch
 
-private const val APP_VERSION_LABEL = "1.2.0"
+private const val APP_VERSION_LABEL = "1.3.0"
 
 private enum class ActiveDialog {
     NONE, MESSAGE, HUG, WHEN, CALENDAR, THEMES, DEBUG, CLEAR_HISTORY
@@ -136,7 +139,7 @@ fun LoveButtonScreen() {
 
     fun onComplimentPressed() {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        val next = ComplimentRepository.next(compliment)
+        val next = ComplimentRepository.next(compliment, palette.name)
         compliment = next
         val entry = ComplimentEntry(System.currentTimeMillis(), next)
         history.add(entry)
@@ -163,12 +166,27 @@ fun LoveButtonScreen() {
     }
 
     Box(
-        modifier = Modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                colors = listOf(palette.backgroundTop, palette.backgroundMiddle, palette.backgroundBottom)
-            )
-        ).safeDrawingPadding()
+        modifier = Modifier.fillMaxSize()
+            .background(Brush.verticalGradient(colors = listOf(palette.backgroundTop, palette.backgroundMiddle, palette.backgroundBottom)))
+            .safeDrawingPadding()
     ) {
+        Image(
+            painter = painterResource(palette.backgroundRes),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            modifier = Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        palette.backgroundTop.copy(alpha = 0.24f),
+                        palette.backgroundMiddle.copy(alpha = 0.34f),
+                        palette.backgroundBottom.copy(alpha = 0.48f)
+                    )
+                )
+            )
+        )
         LoveBackgroundSparkles(Modifier.fillMaxSize(), palette)
         SecretHeartButtons(Modifier.fillMaxSize(), palette, ::openSecret)
 
@@ -178,15 +196,15 @@ fun LoveButtonScreen() {
             onThemes = { activeDialog = ActiveDialog.THEMES }
         )
 
-        Text(
-            text = "♥",
+        Image(
+            painter = painterResource(palette.heartRes),
+            contentDescription = "Личное послание для Дианы",
             modifier = Modifier.align(Alignment.Center).offset(y = (-178).dp)
-                .size(88.dp).clickable {
-                    openMessage("Для тебя, Диана ❤️", "Диана, солнышко моё любимое, я очень тебя люблю!!")
+                .size(82.dp).graphicsLayer { alpha = 0.36f }
+                .clickable {
+                    openMessage("Для тебя, Диана", "Диана, солнышко моё любимое, я очень тебя люблю!!")
                 },
-            color = palette.accent.copy(alpha = 0.30f),
-            fontSize = 72.sp,
-            textAlign = TextAlign.Center
+            contentScale = ContentScale.Fit
         )
 
         MainHeartButton(
@@ -211,11 +229,20 @@ fun LoveButtonScreen() {
             Spacer(Modifier.height(12.dp))
             Button(
                 onClick = { activeDialog = ActiveDialog.HUG },
-                modifier = Modifier.height(42.dp),
+                modifier = Modifier.height(44.dp),
                 shape = RoundedCornerShape(50),
                 colors = ButtonDefaults.buttonColors(containerColor = palette.accent)
             ) {
-                Text("Обними меня  🤗", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Image(
+                        painter = painterResource(palette.heartRes),
+                        contentDescription = null,
+                        modifier = Modifier.size(24.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Обними меня", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
             }
             Spacer(Modifier.height(5.dp))
             Row(
@@ -366,27 +393,29 @@ private fun MainHeartButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.size(226.dp), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.size(236.dp), contentAlignment = Alignment.Center) {
         Box(
-            modifier = Modifier.size(214.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }
-                .background(palette.accent.copy(alpha = 0.10f), CircleShape)
-                .border(1.dp, Color.White.copy(alpha = 0.46f), CircleShape)
+            modifier = Modifier.size(224.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }
+                .background(palette.accent.copy(alpha = 0.16f), CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.48f), CircleShape)
         )
-        Box(
-            modifier = Modifier.size(174.dp).graphicsLayer { scaleX = scale; scaleY = scale }
-                .shadow(22.dp, CircleShape, ambientColor = palette.accent.copy(alpha = 0.30f), spotColor = palette.accent.copy(alpha = 0.36f))
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(palette.softAccent, palette.accent)))
-                .border(1.5.dp, Color.White.copy(alpha = 0.70f), CircleShape)
+        Image(
+            painter = painterResource(palette.heartRes),
+            contentDescription = "Получить комплимент",
+            modifier = Modifier.size(220.dp)
+                .graphicsLayer { scaleX = scale; scaleY = scale }
                 .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("♥", color = Color.White, fontSize = 55.sp, lineHeight = 58.sp)
-                Spacer(Modifier.height(3.dp))
-                Text("НАЖМИ", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 2.2.sp)
-            }
-        }
+            contentScale = ContentScale.Fit
+        )
+        Text(
+            "НАЖМИ",
+            color = Color.White,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 1.7.sp,
+            modifier = Modifier.align(Alignment.Center).offset(y = 43.dp)
+                .clickable(onClick = onClick)
+        )
     }
 }
 
@@ -421,11 +450,14 @@ private fun ComplimentCard(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.weight(1f)
                 )
-                Text(
-                    if (isFavorite) "♥" else "♡",
-                    color = palette.accent,
-                    fontSize = 20.sp,
-                    modifier = Modifier.clickable(enabled = compliment != null, onClick = onFavorite).padding(start = 8.dp)
+                Image(
+                    painter = painterResource(palette.heartRes),
+                    contentDescription = if (isFavorite) "Убрать из избранного" else "Добавить в избранное",
+                    modifier = Modifier.size(25.dp)
+                        .graphicsLayer { alpha = if (isFavorite) 1f else 0.38f }
+                        .clickable(enabled = compliment != null, onClick = onFavorite)
+                        .padding(start = 2.dp),
+                    contentScale = ContentScale.Fit
                 )
             }
             Spacer(Modifier.height(8.dp))
@@ -461,12 +493,13 @@ private fun SecretHeartButtons(modifier: Modifier, palette: LovePalette, onSecre
 
 @Composable
 private fun SecretHeart(modifier: Modifier, palette: LovePalette, onClick: () -> Unit) {
-    Box(
-        modifier = modifier.size(34.dp).clip(CircleShape).clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("♥", color = palette.accent.copy(alpha = 0.23f), fontSize = 23.sp)
-    }
+    Image(
+        painter = painterResource(palette.heartRes),
+        contentDescription = "Секретное послание",
+        modifier = modifier.size(34.dp).clickable(onClick = onClick)
+            .graphicsLayer { alpha = 0.34f },
+        contentScale = ContentScale.Fit
+    )
 }
 
 @Composable
