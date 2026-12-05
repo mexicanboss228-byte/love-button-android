@@ -167,7 +167,7 @@ fun LoveButtonScreen() {
             Brush.verticalGradient(
                 colors = listOf(palette.backgroundTop, palette.backgroundMiddle, palette.backgroundBottom)
             )
-        )
+        ).safeDrawingPadding()
     ) {
         LoveBackgroundSparkles(Modifier.fillMaxSize(), palette)
         SecretHeartButtons(Modifier.fillMaxSize(), palette, ::openSecret)
@@ -243,7 +243,7 @@ fun LoveButtonScreen() {
             color = palette.text.copy(alpha = 0.32f),
             fontSize = 9.sp,
             modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 3.dp)
-                .clickable {
+                .padding(horizontal = 14.dp, vertical = 10.dp).clickable {
                     val now = SystemClock.elapsedRealtime()
                     if (now - lastVersionTap > 2200L) versionTapCount = 0
                     lastVersionTap = now
