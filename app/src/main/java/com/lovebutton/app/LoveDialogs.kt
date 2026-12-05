@@ -6,6 +6,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -20,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -48,9 +51,14 @@ fun HugDialog(palette: LovePalette, onDismiss: () -> Unit) {
         title = { Text("Обнимашки для тебя", color = palette.deepAccent, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("🤗", fontSize = 62.sp, modifier = Modifier.graphicsLayer { scaleX = scale; scaleY = scale })
+                Image(
+                    painter = painterResource(palette.heartRes),
+                    contentDescription = "Объятие",
+                    modifier = Modifier.size(82.dp).graphicsLayer { scaleX = scale; scaleY = scale },
+                    contentScale = ContentScale.Fit
+                )
                 Spacer(Modifier.height(10.dp))
-                Text("Иди сюда, солнышко. Крепко-крепко обнимаю тебя и никуда не отпускаю. ❤️", color = palette.text, fontFamily = FontFamily.Serif, fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Center)
+                Text("Иди сюда, солнышко. Крепко-крепко обнимаю тебя и никуда не отпускаю. ♡", color = palette.text, fontFamily = FontFamily.Serif, fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Center)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Обнимаю в ответ ❤️", color = palette.accent) } }
@@ -100,11 +108,28 @@ fun ThemeSelectionDialog(current: LovePalette, onSelect: (LovePalette) -> Unit, 
                             .clickable { onSelect(option) }.padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(Modifier.size(30.dp).clip(CircleShape).background(option.accent))
+                        Image(
+                            painter = painterResource(option.backgroundRes),
+                            contentDescription = null,
+                            modifier = Modifier.size(width = 76.dp, height = 52.dp)
+                                .clip(RoundedCornerShape(10.dp)),
+                            contentScale = ContentScale.Crop
+                        )
                         Spacer(Modifier.width(12.dp))
-                        Text(option.title, color = option.text, fontWeight = if (option == current) FontWeight.Bold else FontWeight.Normal)
-                        Spacer(Modifier.weight(1f))
-                        Text(if (option == current) "✓" else "", color = option.accent, fontWeight = FontWeight.Bold)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                option.title,
+                                color = option.text,
+                                fontWeight = if (option == current) FontWeight.Bold else FontWeight.Normal
+                            )
+                            Text(
+                                option.subtitle,
+                                color = option.text.copy(alpha = 0.72f),
+                                fontSize = 10.sp,
+                                lineHeight = 13.sp
+                            )
+                        }
+                        Text(if (option == current) "✓" else "♡", color = option.accent, fontWeight = FontWeight.Bold)
                     }
                 }
             }
