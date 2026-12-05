@@ -28,11 +28,12 @@ https://github.com/mexicanboss228-byte/love-button-android/releases/latest
 - Gradle: `9.6.0`
 - JDK: `17` или новее
 - `minSdk`: 26
-- `compileSdk` / `targetSdk`: 36
+- `compileSdk`: 37.2
+- `targetSdk`: 36
 
 ## Разработка
 
-Открой папку проекта в Android Studio с Android SDK Platform 36 и JDK 17 или новее.
+Открой папку проекта в Android Studio с Android SDK Platform 37.2, Build Tools 37.0.0 и JDK 17 или новее.
 
 Для локальной сборки debug APK:
 
