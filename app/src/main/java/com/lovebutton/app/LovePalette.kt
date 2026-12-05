@@ -2,8 +2,15 @@ package com.lovebutton.app
 
 import androidx.compose.ui.graphics.Color
 
+/**
+ * Сохранённые ключи ROSE/NIGHT/PEACH оставлены прежними,
+ * чтобы обновление не сбросило выбранное оформление у существующих пользователей.
+ */
 enum class LovePalette(
     val title: String,
+    val subtitle: String,
+    val backgroundRes: Int,
+    val heartRes: Int,
     val backgroundTop: Color,
     val backgroundMiddle: Color,
     val backgroundBottom: Color,
@@ -14,22 +21,31 @@ enum class LovePalette(
     val softAccent: Color
 ) {
     ROSE(
-        "Нежно-розовая",
-        Color(0xFFFFF8F5), Color(0xFFFFEEF1), Color(0xFFFFE5ED),
-        Color(0xFFD85C87), Color(0xFF9F4265), Color(0xFF66384A),
-        Color(0xD1FFFFFF), Color(0xFFF2A7C0)
+        "Нежность",
+        "Цветы, мягкий свет и спокойствие",
+        R.drawable.bg_gentle,
+        R.drawable.heart_gentle,
+        Color(0xFFFFE9F0), Color(0xFFF7D3E1), Color(0xFFEFB8CD),
+        Color(0xFFD85C87), Color(0xFF8F3F62), Color(0xFF60364A),
+        Color(0xDDFDF5F8), Color(0xFFF5A8C2)
     ),
     NIGHT(
-        "Звёздная ночь",
-        Color(0xFF211A3A), Color(0xFF34264F), Color(0xFF503653),
-        Color(0xFFE99ABA), Color(0xFFF2C4D7), Color(0xFFFFF2F7),
-        Color(0xD92B203E), Color(0xFFB88BCB)
+        "Готика",
+        "Лунный свет, бархат и тайны",
+        R.drawable.bg_gothic,
+        R.drawable.heart_gothic,
+        Color(0xFF090B17), Color(0xFF191426), Color(0xFF2C1427),
+        Color(0xFFD65A78), Color(0xFFF0C3D2), Color(0xFFFFF0F5),
+        Color(0xE51A1424), Color(0xFF70405A)
     ),
     PEACH(
-        "Персиковая",
-        Color(0xFFFFF6E9), Color(0xFFFFEBD9), Color(0xFFFFDCCB),
-        Color(0xFFE58A72), Color(0xFF9D594C), Color(0xFF68413B),
-        Color(0xD1FFFFFF), Color(0xFFF4B49C)
+        "Любовь",
+        "Рубиновое сияние и тёплые чувства",
+        R.drawable.bg_love,
+        R.drawable.heart_love,
+        Color(0xFF310B1C), Color(0xFF64152B), Color(0xFF3B1024),
+        Color(0xFFF08A82), Color(0xFFFFD8C8), Color(0xFFFFF1E9),
+        Color(0xE5251422), Color(0xFFB63F56)
     );
 
     companion object {
