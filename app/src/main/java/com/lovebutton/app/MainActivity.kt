@@ -197,7 +197,7 @@ private fun LaunchIntroScreen(onFinished: () -> Unit) {
             Spacer(modifier = Modifier.height(30.dp))
 
             Text(
-                text = "это приложение\\nсделано только для тебя!",
+                text = "это приложение\nсделано только для тебя!",
                 modifier = Modifier.graphicsLayer {
                     alpha = messageAlpha.value
                     translationY = (1f - messageAlpha.value) * 16.dp.toPx()
