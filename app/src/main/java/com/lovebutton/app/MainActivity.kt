@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lovebutton.app.ui.theme.LoveButtonTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.delay
 
 private val Rose = Color(0xFFD85C87)
 private val DeepRose = Color(0xFF9F4265)
