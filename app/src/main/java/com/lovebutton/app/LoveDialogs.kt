@@ -42,26 +42,113 @@ fun MessageDialog(title: String, message: String, palette: LovePalette, onDismis
 }
 
 @Composable
-fun HugDialog(palette: LovePalette, onDismiss: () -> Unit) {
-    val transition = rememberInfiniteTransition(label = "hug-heart")
-    val scale by transition.animateFloat(0.94f, 1.08f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "hug-scale")
+fun HugDialog(
+    palette: LovePalette,
+    onHugAgain: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val transition = rememberInfiniteTransition(label = "hug-embrace-animation")
+    val scale by transition.animateFloat(
+        initialValue = 0.96f,
+        targetValue = 1.045f,
+        animationSpec = infiniteRepeatable(tween(850), RepeatMode.Reverse),
+        label = "hug-breathing"
+    )
+    val sway by transition.animateFloat(
+        initialValue = -1.6f,
+        targetValue = 1.6f,
+        animationSpec = infiniteRepeatable(tween(1250), RepeatMode.Reverse),
+        label = "hug-sway"
+    )
+    val sparkleAlpha by transition.animateFloat(
+        initialValue = 0.35f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(700), RepeatMode.Reverse),
+        label = "hug-sparkles"
+    )
+
+    LaunchedEffect(Unit) {
+        onHugAgain()
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.backgroundTop,
-        title = { Text("Обнимашки для тебя", color = palette.deepAccent, fontFamily = FontFamily.Serif, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()) },
+        title = {
+            Text(
+                "Обнимашки для тебя",
+                color = palette.deepAccent,
+                fontFamily = FontFamily.Serif,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
         text = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Image(
-                    painter = painterResource(palette.heartRes),
-                    contentDescription = "Объятие",
-                    modifier = Modifier.size(82.dp).graphicsLayer { scaleX = scale; scaleY = scale },
-                    contentScale = ContentScale.Fit
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Box(
+                    modifier = Modifier.size(164.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier.size(144.dp)
+                            .graphicsLayer { scaleX = scale; scaleY = scale }
+                            .background(palette.accent.copy(alpha = 0.13f), CircleShape)
+                            .border(1.dp, palette.softAccent.copy(alpha = 0.56f), CircleShape)
+                    )
+                    Image(
+                        painter = painterResource(R.drawable.hug_embrace),
+                        contentDescription = "Два силуэта нежно обнимают друг друга",
+                        modifier = Modifier.size(150.dp).graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                            rotationZ = sway
+                        },
+                        contentScale = ContentScale.Fit
+                    )
+                    Text(
+                        "✦",
+                        color = palette.accent.copy(alpha = sparkleAlpha),
+                        fontSize = 22.sp,
+                        modifier = Modifier.align(Alignment.TopStart).offset(x = 12.dp, y = 16.dp)
+                    )
+                    Text(
+                        "♡",
+                        color = palette.accent.copy(alpha = sparkleAlpha),
+                        fontSize = 25.sp,
+                        modifier = Modifier.align(Alignment.BottomEnd).offset(x = (-8).dp, y = (-14).dp)
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Иди сюда, солнышко. Крепко-крепко обнимаю тебя и никуда не отпускаю. ♡",
+                    color = palette.text,
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 16.sp,
+                    lineHeight = 24.sp,
+                    textAlign = TextAlign.Center
                 )
-                Spacer(Modifier.height(10.dp))
-                Text("Иди сюда, солнышко. Крепко-крепко обнимаю тебя и никуда не отпускаю. ♡", color = palette.text, fontFamily = FontFamily.Serif, fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Center)
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Почувствуй мои объятия. Я рядом.",
+                    color = palette.deepAccent.copy(alpha = 0.78f),
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center
+                )
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Обнимаю в ответ ♡", color = palette.accent) } }
+        confirmButton = {
+            Row {
+                TextButton(onClick = onHugAgain) {
+                    Text("Ещё обними", color = palette.deepAccent)
+                }
+                TextButton(onClick = onDismiss) {
+                    Text("Обнимаю в ответ ♡", color = palette.accent)
+                }
+            }
+        }
     )
 }
 
