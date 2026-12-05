@@ -12,44 +12,38 @@
 - Лёгкая тактильная отдача при нажатии.
 - Нет рекламы, аналитики, регистрации и разрешений на доступ к данным телефона.
 
+## Установка на Android
+
+Открой страницу последних релизов:
+
+https://github.com/mexicanboss228-byte/love-button-android/releases/latest
+
+Нажми на файл **LoveButton.apk**, скачай его и открой из уведомления о загрузке или папки «Загрузки». Android может попросить разрешить установку приложений из этого источника — подтверди разрешение и нажми «Установить».
+
 ## Технологии и версии
 
 - Android Gradle Plugin: `9.5.0`
-- Kotlin Android / Compose compiler plugin: `2.4.10`
+- Kotlin Compose compiler plugin: `2.4.10`
 - Jetpack Compose BOM: `2026.11.01`
 - Gradle: `9.6.0`
 - JDK: `17` или новее
 - `minSdk`: 26
 - `compileSdk` / `targetSdk`: 36
 
-Версии зафиксированы, динамические зависимости не используются.
+## Разработка
 
-## Как открыть
+Открой папку проекта в Android Studio с Android SDK Platform 36 и JDK 17 или новее.
 
-1. Установи актуальную Android Studio и Android SDK Platform 36.
-2. Открой папку `love-button-android` в Android Studio.
-3. Укажи JDK 17 или новее для Gradle и дождись синхронизации.
-4. Подключи Android-телефон с включённой отладкой по USB либо запусти эмулятор.
-5. Нажми **Run**.
-
-## Сборка APK
-
-На macOS/Linux:
+Для локальной сборки debug APK:
 
 ```bash
-sh gradlew assembleDebug
+gradle testDebugUnitTest assembleDebug
 ```
 
-На Windows:
-
-```bat
-gradlew.bat assembleDebug
-```
-
-Скрипты при первом запуске скачивают Gradle 9.6.0 в локальный кэш. APK будет в `app/build/outputs/apk/debug/app-debug.apk`.
+Готовый APK будет в `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## GitHub Actions
 
-При каждом push в `main` GitHub Actions запускает unit-тесты и сборку debug APK. Готовый APK прикрепляется к успешному запуску как артефакт `love-button-debug-apk`.
+При каждом push в `main` GitHub Actions запускает unit-тесты и сборку. Если сборка успешна, workflow публикует отдельный файл `LoveButton.apk` в GitHub Releases. Его можно скачать и установить напрямую, без ZIP-архива.
 
 Этот репозиторий самостоятельный и не связан с BerryQin.
