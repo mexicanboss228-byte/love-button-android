@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -152,7 +153,6 @@ fun LoveButtonScreen() {
 
     fun openHug() {
         activeDialog = ActiveDialog.HUG
-        vibrateForHug(context)
     }
 
     fun openDebugFeature(action: String) {
@@ -272,7 +272,7 @@ fun LoveButtonScreen() {
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Image(
-                        painter = painterResource(palette.heartRes),
+                        painter = painterResource(R.drawable.ic_hug),
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
                         contentScale = ContentScale.Fit

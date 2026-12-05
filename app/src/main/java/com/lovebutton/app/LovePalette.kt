@@ -23,7 +23,7 @@ enum class LovePalette(
     ROSE(
         "Нежность",
         "Цветы, мягкий свет и спокойствие",
-        R.drawable.bg_gentle,
+        R.drawable.bg_gentle_art,
         R.drawable.heart_gentle,
         Color(0xFFFFE9F0), Color(0xFFF7D3E1), Color(0xFFEFB8CD),
         Color(0xFFD85C87), Color(0xFF8F3F62), Color(0xFF60364A),
