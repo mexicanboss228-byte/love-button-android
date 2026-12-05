@@ -5,7 +5,11 @@ plugins {
 
 android {
     namespace = "com.lovebutton.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.lovebutton.app"
