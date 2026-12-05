@@ -61,14 +61,14 @@ fun HugDialog(palette: LovePalette, onDismiss: () -> Unit) {
                 Text("Иди сюда, солнышко. Крепко-крепко обнимаю тебя и никуда не отпускаю. ♡", color = palette.text, fontFamily = FontFamily.Serif, fontSize = 16.sp, lineHeight = 24.sp, textAlign = TextAlign.Center)
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Обнимаю в ответ ❤️", color = palette.accent) } }
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Обнимаю в ответ ♡", color = palette.accent) } }
     )
 }
 
 @Composable
 fun WhenDialog(palette: LovePalette, onChoose: (String, String) -> Unit, onDismiss: () -> Unit) {
     val moments = listOf(
-        "Когда грустно" to "Пожалуйста, помни: тебе не нужно притворяться сильной каждую минуту. Я рядом, я верю в тебя и очень хочу, чтобы ты улыбнулась. ❤️",
+        "Когда грустно" to "Пожалуйста, помни: тебе не нужно притворяться сильной каждую минуту. Я рядом, я верю в тебя и очень хочу, чтобы ты улыбнулась. ♡",
         "Когда скучаешь" to "Закрой на секунду глаза и представь мои объятия. Расстояние разделяет города, но не делает мою любовь меньше.",
         "Когда сомневаешься в себе" to "Посмотри на себя чуть добрее. Ты гораздо прекраснее, сильнее и ценнее, чем иногда думаешь.",
         "Когда нужен отдых" to "Ты не обязана всё успевать и со всем справляться. Можно выдохнуть, отдохнуть и просто побыть собой.",
