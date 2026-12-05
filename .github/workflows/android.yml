@@ -53,9 +53,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="v1.0.${GITHUB_RUN_NUMBER}"
+          VERSION_NAME=$(grep -m1 'versionName' app/build.gradle.kts | cut -d '"' -f2)
+          TAG="v${VERSION_NAME}-build.${GITHUB_RUN_NUMBER}"
           gh release create "$TAG" LoveButton.apk \
             --repo "$GITHUB_REPOSITORY" \
-            --title "Love Button Android build ${GITHUB_RUN_NUMBER}" \
-            --notes "Installable Android APK. Download LoveButton.apk and open it on your Android phone." \
+            --title "Love Button Android ${VERSION_NAME}" \
+            --notes "Installable Android APK for Love Button ${VERSION_NAME}. Download LoveButton.apk and open it on your Android phone." \
             --latest
