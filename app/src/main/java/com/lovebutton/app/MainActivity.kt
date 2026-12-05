@@ -13,6 +13,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -28,13 +29,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lovebutton.app.ui.theme.LoveButtonTheme
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.delay
 
 private val Rose = Color(0xFFD85C87)
@@ -97,6 +99,23 @@ private fun LaunchIntroScreen(onFinished: () -> Unit) {
             .background(Brush.verticalGradient(listOf(Color(0xFFFFF8F5), Color(0xFFFFEEF1), Color(0xFFFFE5ED))))
             .safeDrawingPadding()
     ) {
+        Image(
+            painter = painterResource(R.drawable.bg_gentle),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        Box(
+            modifier = Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    listOf(
+                        Color(0xFFFFF8F5).copy(alpha = 0.22f),
+                        Color(0xFFFFEEF1).copy(alpha = 0.40f),
+                        Color(0xFFFFE5ED).copy(alpha = 0.52f)
+                    )
+                )
+            )
+        )
         BackgroundSparkles(Modifier.fillMaxSize())
         Column(
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 24.dp),
@@ -118,7 +137,12 @@ private fun LaunchIntroScreen(onFinished: () -> Unit) {
                         .border(1.5.dp, Color.White.copy(alpha = 0.72f), CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("♥", color = Color.White, fontSize = 82.sp, lineHeight = 88.sp)
+                    Image(
+                        painter = painterResource(R.drawable.heart_gentle),
+                        contentDescription = null,
+                        modifier = Modifier.size(142.dp),
+                        contentScale = ContentScale.Fit
+                    )
                 }
             }
             Spacer(Modifier.height(30.dp))
@@ -133,7 +157,7 @@ private fun LaunchIntroScreen(onFinished: () -> Unit) {
             )
             Spacer(Modifier.height(18.dp))
             Text(
-                "❤️С любовью!❤️",
+                "С любовью!",
                 modifier = Modifier.graphicsLayer {
                     alpha = loveAlpha.value
                     translationY = (1f - loveAlpha.value) * 12.dp.toPx()
