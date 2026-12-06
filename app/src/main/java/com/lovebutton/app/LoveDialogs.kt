@@ -19,6 +19,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -28,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import com.lovebutton.app.data.ComplimentEntry
 
 @Composable
@@ -181,48 +183,118 @@ fun WhenDialog(palette: LovePalette, onChoose: (String, String) -> Unit, onDismi
 
 @Composable
 fun ThemeSelectionDialog(current: LovePalette, onSelect: (LovePalette) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = current.backgroundTop,
-        title = { Text("Выбери настроение", color = current.deepAccent, fontFamily = FontFamily.Serif) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    var selected by remember(current) { mutableStateOf(current) }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Card(
+            modifier = Modifier.fillMaxWidth(0.96f),
+            shape = RoundedCornerShape(26.dp),
+            colors = CardDefaults.cardColors(containerColor = current.backgroundTop),
+            elevation = CardDefaults.cardElevation(defaultElevation = 14.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 17.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    "Выбери настроение",
+                    modifier = Modifier.fillMaxWidth(),
+                    color = current.deepAccent,
+                    fontFamily = FontFamily.Serif,
+                    fontSize = 21.sp,
+                    textAlign = TextAlign.Center
+                )
+                Text(
+                    "Оформление можно будет сменить в любой момент.",
+                    modifier = Modifier.fillMaxWidth(),
+                    color = current.text.copy(alpha = 0.72f),
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center
+                )
                 LovePalette.values().forEach { option ->
+                    val isSelected = option == selected
                     Row(
                         modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                            .background(option.backgroundMiddle)
-                            .border(if (option == current) 2.dp else 1.dp, if (option == current) option.accent else option.softAccent.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
-                            .clickable { onSelect(option) }.padding(12.dp),
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(option.backgroundTop, option.backgroundMiddle, option.backgroundBottom)
+                                )
+                            )
+                            .border(
+                                width = if (isSelected) 2.dp else 1.dp,
+                                color = if (isSelected) option.accent else option.softAccent.copy(alpha = 0.65f),
+                                shape = RoundedCornerShape(16.dp)
+                            )
+                            .clickable { selected = option }
+                            .padding(11.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Image(
-                            painter = painterResource(option.backgroundRes),
-                            contentDescription = null,
-                            modifier = Modifier.size(width = 76.dp, height = 52.dp)
-                                .clip(RoundedCornerShape(10.dp)),
-                            contentScale = ContentScale.Crop
-                        )
+                        Box(
+                            modifier = Modifier.size(width = 72.dp, height = 52.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(
+                                    Brush.verticalGradient(
+                                        listOf(option.backgroundTop, option.backgroundMiddle, option.backgroundBottom)
+                                    )
+                                )
+                                .border(1.dp, Color.White.copy(alpha = 0.72f), RoundedCornerShape(10.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "♡",
+                                color = option.accent,
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.Light
+                            )
+                        }
                         Spacer(Modifier.width(12.dp))
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 option.title,
                                 color = option.text,
-                                fontWeight = if (option == current) FontWeight.Bold else FontWeight.Normal
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 15.sp
                             )
                             Text(
                                 option.subtitle,
-                                color = option.text.copy(alpha = 0.72f),
+                                color = option.text.copy(alpha = 0.74f),
                                 fontSize = 10.sp,
                                 lineHeight = 13.sp
                             )
                         }
-                        Text(if (option == current) "✓" else "♡", color = option.accent, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (isSelected) "✓" else "♡",
+                            color = option.accent,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 19.sp
+                        )
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Отмена", color = current.accent)
+                    }
+                    Button(
+                        onClick = { onSelect(selected) },
+                        modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = selected.accent)
+                    ) {
+                        Text("Применить", color = Color.White)
                     }
                 }
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Готово", color = current.accent) } }
-    )
+        }
+    }
 }
 
 @Composable
