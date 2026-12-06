@@ -151,7 +151,7 @@ fun WishJarScreen(
         store.saveWishFavorites(favorites.toList())
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxSize().safeDrawingPadding()) {
         Image(
             painter = painterResource(palette.backgroundRes),
             contentDescription = null,
