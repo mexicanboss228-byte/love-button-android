@@ -58,7 +58,7 @@ import com.lovebutton.app.data.ComplimentRepository
 import com.lovebutton.app.data.LocalLoveStore
 import kotlinx.coroutines.launch
 
-private const val APP_VERSION_LABEL = "1.4.0"
+private const val APP_VERSION_LABEL = "1.5.0"
 
 private enum class ActiveDialog {
     NONE, MESSAGE, HUG, WHEN, CALENDAR, THEMES, DEBUG, CLEAR_HISTORY
@@ -123,6 +123,7 @@ fun LoveButtonScreen() {
     var dialogMessage by remember { mutableStateOf("") }
     var versionTapCount by remember { mutableIntStateOf(0) }
     var lastVersionTap by remember { mutableLongStateOf(0L) }
+    var showWishJars by remember { mutableStateOf(false) }
 
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -198,6 +199,13 @@ fun LoveButtonScreen() {
         store.saveFavorites(favorites)
     }
 
+    if (showWishJars) {
+        WishJarScreen(
+            palette = palette,
+            store = store,
+            onBack = { showWishJars = false }
+        )
+    } else {
     Box(
         modifier = Modifier.fillMaxSize()
             .background(Brush.verticalGradient(colors = listOf(palette.backgroundTop, palette.backgroundMiddle, palette.backgroundBottom)))
@@ -280,6 +288,15 @@ fun LoveButtonScreen() {
                     Spacer(Modifier.width(6.dp))
                     Text("Обними меня", color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
+            }
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = { showWishJars = true },
+                modifier = Modifier.height(42.dp),
+                shape = RoundedCornerShape(50),
+                colors = ButtonDefaults.buttonColors(containerColor = palette.card.copy(alpha = 0.88f))
+            ) {
+                Text("✧  Баночки желаний", color = palette.deepAccent, fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(5.dp))
             Row(
@@ -378,6 +395,7 @@ fun LoveButtonScreen() {
             onDismiss = { activeDialog = ActiveDialog.DEBUG }
         )
         ActiveDialog.NONE -> Unit
+    }
     }
 }
 
