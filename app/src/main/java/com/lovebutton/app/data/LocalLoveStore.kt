@@ -113,7 +113,52 @@ class LocalLoveStore(context: Context) {
             .apply()
     }
 
+    fun loadWishHistory(): List<WishHistoryEntry> =
+        LocalDataCodec.decodeTexts(preferences.getString(KEY_WISH_HISTORY, "").orEmpty())
+            .mapNotNull { record ->
+                val parts = record.split('|', limit = 3)
+                if (parts.size != 3) return@mapNotNull null
+                val timestamp = parts[0].toLongOrNull() ?: return@mapNotNull null
+                val categoryId = parts[1].takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val wish = parts[2].takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                WishHistoryEntry(timestamp, categoryId, wish)
+            }
+
+    fun appendWishHistory(entry: WishHistoryEntry) {
+        val updated = (loadWishHistory() + entry).takeLast(MAX_WISH_HISTORY)
+        val encoded = updated.map { it.timestampMillis.toString() + "|" + it.categoryId + "|" + it.wish }
+        preferences.edit().putString(KEY_WISH_HISTORY, LocalDataCodec.encodeTexts(encoded)).apply()
+    }
+
+    fun loadWishFavorites(): List<WishFavorite> =
+        LocalDataCodec.decodeTexts(preferences.getString(KEY_WISH_FAVORITES, "").orEmpty())
+            .mapNotNull(::decodeWishFavorite)
+
+    fun saveWishFavorites(favorites: Collection<WishFavorite>) {
+        val encoded = favorites.distinct().map { it.categoryId + "|" + it.wish }
+        preferences.edit().putString(KEY_WISH_FAVORITES, LocalDataCodec.encodeTexts(encoded)).apply()
+    }
+
+    fun loadSeenWishKeys(): Set<String> =
+        LocalDataCodec.decodeTexts(preferences.getString(KEY_SEEN_WISHES, "").orEmpty()).toSet()
+
+    fun saveSeenWishKeys(keys: Collection<String>) {
+        preferences.edit().putString(KEY_SEEN_WISHES, LocalDataCodec.encodeTexts(keys)).apply()
+    }
+
+    private fun decodeWishFavorite(value: String): WishFavorite? {
+        val separator = value.indexOf('|')
+        if (separator <= 0 || separator == value.lastIndex) return null
+        val categoryId = value.substring(0, separator).takeIf { it.isNotBlank() } ?: return null
+        val wish = value.substring(separator + 1).takeIf { it.isNotBlank() } ?: return null
+        return WishFavorite(categoryId, wish)
+    }
+
     private companion object {
+        const val MAX_WISH_HISTORY = 120
+        const val KEY_WISH_HISTORY = "wish_history"
+        const val KEY_WISH_FAVORITES = "wish_favorites"
+        const val KEY_SEEN_WISHES = "seen_wishes"
         const val KEY_HISTORY = "compliment_history"
         const val KEY_FAVORITES = "favorite_compliments"
         const val KEY_THEME = "selected_theme"
