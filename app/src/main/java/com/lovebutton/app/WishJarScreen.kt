@@ -1,5 +1,6 @@
 package com.lovebutton.app
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -81,6 +82,18 @@ fun WishJarScreen(
         statusMessage = null
         page = WishJarPage.CATEGORY
     }
+
+    fun navigateBack() {
+        if (page == WishJarPage.COLLECTION) {
+            onBack()
+        } else {
+            page = WishJarPage.COLLECTION
+            currentWish = null
+            statusMessage = null
+        }
+    }
+
+    BackHandler(onBack = ::navigateBack)
 
     fun drawWish() {
         val category = selectedCategory
@@ -165,16 +178,7 @@ fun WishJarScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
-                    onClick = {
-                        when (page) {
-                            WishJarPage.COLLECTION -> onBack()
-                            else -> {
-                                page = WishJarPage.COLLECTION
-                                currentWish = null
-                                statusMessage = null
-                            }
-                        }
-                    },
+                    onClick = ::navigateBack,
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 6.dp)
                 ) {
                     Text(
