@@ -17,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -354,6 +355,18 @@ private fun WishJarCollection(
     }
 }
 
+private val GlassWishJarBodyShape = GenericShape { size, _ ->
+    moveTo(size.width * 0.27f, size.height * 0.09f)
+    cubicTo(size.width * 0.20f, size.height * 0.12f, size.width * 0.13f, size.height * 0.21f, size.width * 0.12f, size.height * 0.31f)
+    lineTo(size.width * 0.08f, size.height * 0.82f)
+    cubicTo(size.width * 0.07f, size.height * 0.94f, size.width * 0.15f, size.height * 0.985f, size.width * 0.27f, size.height * 0.985f)
+    lineTo(size.width * 0.73f, size.height * 0.985f)
+    cubicTo(size.width * 0.85f, size.height * 0.985f, size.width * 0.93f, size.height * 0.94f, size.width * 0.92f, size.height * 0.82f)
+    lineTo(size.width * 0.88f, size.height * 0.31f)
+    cubicTo(size.width * 0.87f, size.height * 0.21f, size.width * 0.80f, size.height * 0.12f, size.width * 0.73f, size.height * 0.09f)
+    close()
+}
+
 @Composable
 private fun GlassWishJar(
     category: WishCategory,
@@ -363,38 +376,181 @@ private fun GlassWishJar(
     rotation: Float = 0f,
     onClick: (() -> Unit)? = null
 ) {
+    val metal = when (palette) {
+        LovePalette.ROSE -> Color(0xFFDCA7B8)
+        LovePalette.NIGHT -> Color(0xFFD7C6D9)
+        LovePalette.PEACH -> Color(0xFFE5B66F)
+    }
+    val ribbon = when (palette) {
+        LovePalette.ROSE -> Color(0xFFB94E78)
+        LovePalette.NIGHT -> Color(0xFF54162F)
+        LovePalette.PEACH -> Color(0xFF8F1839)
+    }
+    val jarFill = when (palette) {
+        LovePalette.ROSE -> Color(0xFFFFD8E5)
+        LovePalette.NIGHT -> Color(0xFF7D385A)
+        LovePalette.PEACH -> Color(0xFFB52D4E)
+    }
+    val jarHeight = if (featured) 0.84f else 0.83f
+
     Box(
         modifier = modifier.graphicsLayer { rotationZ = rotation }
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center
     ) {
-        Image(
-            painter = painterResource(palette.jarRes),
-            contentDescription = category.title,
-            modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Fit
+        // Стеклянный корпус с округлыми плечиками и тяжёлым донышком.
+        Box(
+            modifier = Modifier.align(Alignment.BottomCenter)
+                .fillMaxWidth(0.91f)
+                .fillMaxHeight(jarHeight)
+                .shadow(
+                    elevation = if (featured) 16.dp else 9.dp,
+                    shape = GlassWishJarBodyShape,
+                    ambientColor = palette.accent.copy(alpha = 0.25f),
+                    spotColor = palette.accent.copy(alpha = 0.28f)
+                )
+                .clip(GlassWishJarBodyShape)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.52f),
+                            jarFill.copy(alpha = if (palette == LovePalette.NIGHT) 0.34f else 0.25f),
+                            palette.backgroundMiddle.copy(alpha = 0.42f),
+                            Color.White.copy(alpha = 0.20f)
+                        )
+                    )
+                )
+                .border(
+                    1.5.dp,
+                    Brush.linearGradient(
+                        listOf(Color.White.copy(alpha = 0.96f), metal.copy(alpha = 0.95f), Color.White.copy(alpha = 0.55f))
+                    ),
+                    GlassWishJarBodyShape
+                )
+        ) {
+            // Отражения на стекле.
+            Box(
+                modifier = Modifier.align(Alignment.CenterStart)
+                    .padding(start = 11.dp, top = 28.dp, bottom = 23.dp)
+                    .width(if (featured) 7.dp else 5.dp).fillMaxHeight(0.72f)
+                    .clip(CircleShape)
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.72f), Color.White.copy(alpha = 0.08f))))
+            )
+            Box(
+                modifier = Modifier.align(Alignment.CenterEnd)
+                    .padding(end = 10.dp, top = 38.dp, bottom = 32.dp)
+                    .width(3.dp).fillMaxHeight(0.48f)
+                    .clip(CircleShape)
+                    .background(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.05f), Color.White.copy(alpha = 0.46f), Color.White.copy(alpha = 0.04f))))
+            )
+
+            // Внутри видны свёрнутые записки с тонкими лентами.
+            Row(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (featured) 17.dp else 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.Bottom
+            ) {
+                repeat(3) { index ->
+                    Box(
+                        modifier = Modifier.width(if (featured) 23.dp else 16.dp)
+                            .height(if (index == 1) (if (featured) 27.dp else 21.dp) else (if (featured) 20.dp else 16.dp))
+                            .graphicsLayer { rotationZ = (index - 1) * 13f }
+                            .shadow(2.dp, RoundedCornerShape(7.dp))
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(Brush.verticalGradient(listOf(Color(0xFFFFF4E4), Color(0xFFE8C5A8))))
+                            .border(0.8.dp, metal.copy(alpha = 0.75f), RoundedCornerShape(7.dp))
+                    )
+                }
+            }
+        }
+
+        // Металлическое горлышко, крышка и огранённый камень.
+        Box(
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = if (featured) 9.dp else 7.dp)
+                .fillMaxWidth(0.65f).height(if (featured) 24.dp else 18.dp)
+                .shadow(7.dp, RoundedCornerShape(9.dp))
+                .clip(RoundedCornerShape(9.dp))
+                .background(Brush.verticalGradient(listOf(Color.White, metal, ribbon.copy(alpha = 0.94f), metal)))
+                .border(1.dp, Color.White.copy(alpha = 0.88f), RoundedCornerShape(9.dp))
+        )
+        Box(
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = if (featured) 1.dp else 0.dp)
+                .size(if (featured) 21.dp else 16.dp)
+                .graphicsLayer { rotationZ = 45f }
+                .shadow(5.dp, RoundedCornerShape(4.dp))
+                .clip(RoundedCornerShape(4.dp))
+                .background(Brush.linearGradient(listOf(Color.White, palette.accent, ribbon)))
+                .border(1.dp, Color.White.copy(alpha = 0.9f), RoundedCornerShape(4.dp))
         )
 
-        // Надпись ложится на пустую декоративную табличку внутри иллюстрации.
+        // Атласный бант поверх плечиков.
+        Row(
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = if (featured) 24.dp else 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Box(
+                Modifier.size(if (featured) 39.dp else 29.dp, if (featured) 26.dp else 19.dp)
+                    .graphicsLayer { rotationZ = -22f }
+                    .shadow(4.dp, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50))
+                    .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.65f), ribbon, ribbon.copy(alpha = 0.8f))))
+                    .border(0.8.dp, metal.copy(alpha = 0.9f), RoundedCornerShape(50))
+            )
+            Box(
+                Modifier.size(if (featured) 39.dp else 29.dp, if (featured) 26.dp else 19.dp)
+                    .graphicsLayer { rotationZ = 22f }
+                    .shadow(4.dp, RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(50))
+                    .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.65f), ribbon, ribbon.copy(alpha = 0.8f))))
+                    .border(0.8.dp, metal.copy(alpha = 0.9f), RoundedCornerShape(50))
+            )
+            Box(
+                Modifier.size(if (featured) 17.dp else 13.dp)
+                    .shadow(3.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(Color.White, palette.accent, ribbon)))
+                    .border(0.8.dp, Color.White, CircleShape)
+            )
+        }
+
+        // Подвеска-сердце на банте.
+        Text(
+            text = "♥",
+            color = if (palette == LovePalette.NIGHT) Color(0xFFFFD1E0) else palette.deepAccent,
+            fontSize = if (featured) 24.sp else 17.sp,
+            modifier = Modifier.align(Alignment.TopCenter).offset(y = if (featured) 49.dp else 41.dp)
+                .shadow(3.dp, CircleShape)
+        )
+
+        // Табличка с категорией — выглядит как отдельная эмалированная вставка.
         Column(
             modifier = Modifier.align(Alignment.Center)
-                .offset(y = if (featured) 18.dp else 12.dp)
-                .fillMaxWidth(0.64f)
-                .padding(horizontal = 2.dp),
+                .offset(y = if (featured) 17.dp else 13.dp)
+                .fillMaxWidth(0.70f)
+                .height(if (featured) 79.dp else 60.dp)
+                .shadow(5.dp, RoundedCornerShape(16.dp))
+                .clip(RoundedCornerShape(16.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xFFFFF6E8), Color(0xFFEBD4C4), Color(0xFFFFF0E1))
+                    )
+                )
+                .border(1.5.dp, Brush.linearGradient(listOf(Color.White, metal, Color.White)), RoundedCornerShape(16.dp))
+                .padding(horizontal = 5.dp, vertical = if (featured) 7.dp else 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Text(
                 text = category.symbol,
-                color = palette.accent,
+                color = ribbon,
                 fontSize = if (featured) 17.sp else 12.sp,
-                lineHeight = if (featured) 19.sp else 14.sp,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center
+                lineHeight = if (featured) 18.sp else 13.sp,
+                fontWeight = FontWeight.Bold
             )
             Text(
                 text = category.title,
-                color = Color(0xFF54313B),
+                color = Color(0xFF4F2836),
                 fontFamily = FontFamily.Serif,
                 fontSize = if (featured) 12.sp else 9.sp,
                 lineHeight = if (featured) 14.sp else 10.sp,
@@ -403,6 +559,20 @@ private fun GlassWishJar(
                 maxLines = 2
             )
         }
+
+        // Световые блики вокруг сосуда подчёркивают стекло, не перегружая композицию.
+        Text(
+            text = "✧",
+            color = metal.copy(alpha = 0.92f),
+            fontSize = if (featured) 15.sp else 11.sp,
+            modifier = Modifier.align(Alignment.CenterStart).offset(x = if (featured) 11.dp else 8.dp, y = 8.dp)
+        )
+        Text(
+            text = "✧",
+            color = metal.copy(alpha = 0.78f),
+            fontSize = if (featured) 13.sp else 10.sp,
+            modifier = Modifier.align(Alignment.CenterEnd).offset(x = if (featured) (-10).dp else (-7).dp, y = 34.dp)
+        )
     }
 }
 
