@@ -58,7 +58,7 @@ import com.lovebutton.app.data.ComplimentRepository
 import com.lovebutton.app.data.LocalLoveStore
 import kotlinx.coroutines.launch
 
-private const val APP_VERSION_LABEL = "1.4.0"
+private const val APP_VERSION_LABEL = "1.5.0"
 
 private enum class ActiveDialog {
     NONE, MESSAGE, HUG, WHEN, CALENDAR, THEMES, DEBUG, CLEAR_HISTORY
@@ -123,6 +123,7 @@ fun LoveButtonScreen() {
     var dialogMessage by remember { mutableStateOf("") }
     var versionTapCount by remember { mutableIntStateOf(0) }
     var lastVersionTap by remember { mutableLongStateOf(0L) }
+    var showWishJars by remember { mutableStateOf(false) }
 
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -198,6 +199,13 @@ fun LoveButtonScreen() {
         store.saveFavorites(favorites)
     }
 
+    if (showWishJars) {
+        WishJarScreen(
+            palette = palette,
+            store = store,
+            onBack = { showWishJars = false }
+        )
+    } else {
     Box(
         modifier = Modifier.fillMaxSize()
             .background(Brush.verticalGradient(colors = listOf(palette.backgroundTop, palette.backgroundMiddle, palette.backgroundBottom)))
@@ -294,10 +302,11 @@ fun LoveButtonScreen() {
                     modifier = Modifier.clickable { activeDialog = ActiveDialog.WHEN }.padding(5.dp)
                 )
                 Text(
-                    "с любовью, просто так ♡",
-                    color = palette.deepAccent.copy(alpha = 0.72f),
+                    "✧ баночки желаний",
+                    color = palette.deepAccent.copy(alpha = 0.82f),
                     fontFamily = FontFamily.Serif,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    modifier = Modifier.clickable { showWishJars = true }.padding(5.dp)
                 )
             }
         }
@@ -378,6 +387,7 @@ fun LoveButtonScreen() {
             onDismiss = { activeDialog = ActiveDialog.DEBUG }
         )
         ActiveDialog.NONE -> Unit
+    }
     }
 }
 
