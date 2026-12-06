@@ -288,6 +288,7 @@ private fun WishJarCollection(
                 palette = palette,
                 modifier = Modifier.align(Alignment.TopCenter)
                     .offset(y = 3.dp).size(width = 142.dp, height = 205.dp).zIndex(0f),
+                rotation = 3.5f,
                 onClick = { onSelect(surprise) }
             )
             GlassWishJar(
@@ -295,6 +296,7 @@ private fun WishJarCollection(
                 palette = palette,
                 modifier = Modifier.align(Alignment.CenterStart)
                     .offset(x = (-3).dp, y = 8.dp).size(width = 148.dp, height = 208.dp).zIndex(1f),
+                rotation = -4f,
                 onClick = { onSelect(cozy) }
             )
             GlassWishJar(
@@ -302,6 +304,7 @@ private fun WishJarCollection(
                 palette = palette,
                 modifier = Modifier.align(Alignment.CenterEnd)
                     .offset(x = 3.dp, y = 8.dp).size(width = 148.dp, height = 208.dp).zIndex(1f),
+                rotation = 4f,
                 onClick = { onSelect(together) }
             )
             GlassWishJar(
@@ -360,136 +363,42 @@ private fun GlassWishJar(
     rotation: Float = 0f,
     onClick: (() -> Unit)? = null
 ) {
-    val tint = when (category.id) {
-        "cozy" -> Color(0xFFE7AE65)
-        "together" -> Color(0xFF9C8ACB)
-        "surprise" -> Color(0xFF78B99F)
-        else -> Color(0xFFD66E9C)
-    }
-    val shape = RoundedCornerShape(26.dp)
     Box(
         modifier = modifier.graphicsLayer { rotationZ = rotation }
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier),
         contentAlignment = Alignment.Center
     ) {
-        Box(
-            modifier = Modifier.align(Alignment.BottomCenter)
-                .fillMaxWidth(0.88f).fillMaxHeight(0.82f)
-                .shadow(
-                    elevation = if (featured) 16.dp else 8.dp,
-                    shape = RoundedCornerShape(30.dp),
-                    ambientColor = tint.copy(alpha = 0.24f),
-                    spotColor = palette.accent.copy(alpha = 0.24f)
-                )
-                .clip(shape)
-                .background(
-                    Brush.linearGradient(
-                        listOf(
-                            Color.White.copy(alpha = if (palette == LovePalette.NIGHT) 0.32f else 0.57f),
-                            tint.copy(alpha = 0.27f),
-                            palette.backgroundMiddle.copy(alpha = 0.42f),
-                            Color.White.copy(alpha = 0.18f)
-                        )
-                    )
-                )
-                .border(1.4.dp, Color.White.copy(alpha = 0.72f), shape)
-        ) {
-            Row(
-                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                verticalAlignment = Alignment.Bottom
-            ) {
-                repeat(3) { index ->
-                    Box(
-                        modifier = Modifier.width(if (featured) 27.dp else 19.dp)
-                            .height(if (index == 1) 34.dp else 27.dp)
-                            .graphicsLayer { rotationZ = (index - 1) * 13f }
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(
-                                Brush.verticalGradient(
-                                    listOf(Color(0xFFFFF5DE), Color(0xFFEACDA5))
-                                )
-                            )
-                            .border(0.7.dp, Color.White.copy(alpha = 0.9f), RoundedCornerShape(5.dp))
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier.align(Alignment.CenterStart).padding(start = 10.dp, top = 10.dp)
-                    .width(5.dp).fillMaxHeight(0.72f)
-                    .clip(CircleShape).background(Color.White.copy(alpha = 0.44f))
-            )
-            Box(
-                modifier = Modifier.align(Alignment.CenterEnd).padding(end = 9.dp, top = 20.dp)
-                    .width(3.dp).fillMaxHeight(0.42f)
-                    .clip(CircleShape).background(Color.White.copy(alpha = 0.25f))
-            )
-        }
-
-        Box(
-            modifier = Modifier.align(Alignment.TopCenter).offset(y = 4.dp)
-                .fillMaxWidth(0.56f).height(if (featured) 19.dp else 15.dp)
-                .shadow(4.dp, RoundedCornerShape(50))
-                .clip(RoundedCornerShape(50))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.92f), tint.copy(alpha = 0.5f))
-                    )
-                )
-                .border(1.dp, Color.White.copy(alpha = 0.86f), RoundedCornerShape(50))
+        Image(
+            painter = painterResource(palette.jarRes),
+            contentDescription = category.title,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Fit
         )
-        Row(
-            modifier = Modifier.align(Alignment.TopCenter).offset(y = if (featured) 24.dp else 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Box(
-                Modifier.size(if (featured) 30.dp else 22.dp, if (featured) 19.dp else 14.dp)
-                    .graphicsLayer { rotationZ = -18f }
-                    .clip(CircleShape)
-                    .background(tint.copy(alpha = 0.82f))
-                    .border(0.8.dp, Color.White.copy(alpha = 0.8f), CircleShape)
-            )
-            Box(
-                Modifier.size(if (featured) 30.dp else 22.dp, if (featured) 19.dp else 14.dp)
-                    .graphicsLayer { rotationZ = 18f }
-                    .clip(CircleShape)
-                    .background(tint.copy(alpha = 0.82f))
-                    .border(0.8.dp, Color.White.copy(alpha = 0.8f), CircleShape)
-            )
-            Box(
-                Modifier.size(if (featured) 14.dp else 10.dp)
-                    .clip(CircleShape)
-                    .background(palette.accent)
-                    .border(0.8.dp, Color.White, CircleShape)
-            )
-        }
 
+        // Надпись ложится на пустую декоративную табличку внутри иллюстрации.
         Column(
-            modifier = Modifier.align(Alignment.Center).offset(y = if (featured) 13.dp else 8.dp)
-                .fillMaxWidth(if (featured) 0.72f else 0.78f)
-                .clip(RoundedCornerShape(8.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xFFFFF3E2).copy(alpha = 0.94f), Color(0xFFF0D7B7).copy(alpha = 0.9f))
-                    )
-                )
-                .border(1.dp, Color.White.copy(alpha = 0.92f), RoundedCornerShape(8.dp))
-                .padding(horizontal = 5.dp, vertical = if (featured) 8.dp else 5.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.align(Alignment.Center)
+                .offset(y = if (featured) 18.dp else 12.dp)
+                .fillMaxWidth(0.64f)
+                .padding(horizontal = 2.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
         ) {
             Text(
-                category.symbol,
-                color = Color(0xFF9B526A),
-                fontSize = if (featured) 19.sp else 14.sp
+                text = category.symbol,
+                color = palette.accent,
+                fontSize = if (featured) 17.sp else 12.sp,
+                lineHeight = if (featured) 19.sp else 14.sp,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
             )
             Text(
-                category.title,
-                color = Color(0xFF583A42),
+                text = category.title,
+                color = Color(0xFF54313B),
                 fontFamily = FontFamily.Serif,
-                fontSize = if (featured) 14.sp else 10.sp,
-                lineHeight = if (featured) 17.sp else 12.sp,
-                fontWeight = FontWeight.Medium,
+                fontSize = if (featured) 12.sp else 9.sp,
+                lineHeight = if (featured) 14.sp else 10.sp,
+                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
                 maxLines = 2
             )
