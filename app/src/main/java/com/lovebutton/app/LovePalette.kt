@@ -32,7 +32,7 @@ enum class LovePalette(
     NIGHT(
         "Готика",
         "Лунный свет, бархат и тайны",
-        R.drawable.bg_gothic_art,
+        R.drawable.bg_gothic,
         R.drawable.heart_gothic_render,
         Color(0xFF090B17), Color(0xFF191426), Color(0xFF2C1427),
         Color(0xFFD65A78), Color(0xFFF0C3D2), Color(0xFFFFF0F5),
