@@ -289,15 +289,6 @@ fun LoveButtonScreen() {
                     Text("Обними меня", color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = { showWishJars = true },
-                modifier = Modifier.height(42.dp),
-                shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = palette.card.copy(alpha = 0.88f))
-            ) {
-                Text("✧  Баночки желаний", color = palette.deepAccent, fontWeight = FontWeight.SemiBold)
-            }
             Spacer(Modifier.height(5.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -311,10 +302,11 @@ fun LoveButtonScreen() {
                     modifier = Modifier.clickable { activeDialog = ActiveDialog.WHEN }.padding(5.dp)
                 )
                 Text(
-                    "с любовью, просто так ♡",
-                    color = palette.deepAccent.copy(alpha = 0.72f),
+                    "✧ баночки желаний",
+                    color = palette.deepAccent.copy(alpha = 0.82f),
                     fontFamily = FontFamily.Serif,
-                    fontSize = 12.sp
+                    fontSize = 12.sp,
+                    modifier = Modifier.clickable { showWishJars = true }.padding(5.dp)
                 )
             }
         }
