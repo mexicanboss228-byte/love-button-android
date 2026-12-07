@@ -132,6 +132,8 @@ internal class AudioController(context: Context) {
     private val appContext = context.applicationContext
     private val preferences: SharedPreferences =
         appContext.getSharedPreferences("love_button_audio", Context.MODE_PRIVATE)
+    private val themePreferences: SharedPreferences =
+        appContext.getSharedPreferences("love_button_local_data", Context.MODE_PRIVATE)
 
     var musicEnabled by mutableStateOf(preferences.getBoolean(KEY_MUSIC_ENABLED, true))
         private set
@@ -179,7 +181,7 @@ internal class AudioController(context: Context) {
             val resource = appContext.resources.getIdentifier(name, "raw", appContext.packageName)
             if (resource != 0) loadedSounds[name] = soundPool.load(appContext, resource, 1)
         }
-        preferences.registerOnSharedPreferenceChangeListener(preferenceListener)
+        themePreferences.registerOnSharedPreferenceChangeListener(preferenceListener)
     }
 
     fun start() { if (musicEnabled) playCurrentTheme() }
@@ -218,7 +220,7 @@ internal class AudioController(context: Context) {
 
     private fun playCurrentTheme() {
         if (released || !musicEnabled) return
-        val theme = preferences.getString(KEY_THEME, "ROSE").orEmpty()
+        val theme = themePreferences.getString(KEY_THEME, "ROSE").orEmpty()
         val fileName = when (theme) {
             "NIGHT" -> "music_gothic"
             "PEACH" -> "music_love"
@@ -240,7 +242,7 @@ internal class AudioController(context: Context) {
     fun release() {
         if (released) return
         released = true
-        preferences.unregisterOnSharedPreferenceChangeListener(preferenceListener)
+        themePreferences.unregisterOnSharedPreferenceChangeListener(preferenceListener)
         player.release()
         soundPool.release()
         loadedSounds.clear()
