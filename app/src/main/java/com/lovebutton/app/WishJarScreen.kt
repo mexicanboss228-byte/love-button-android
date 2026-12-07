@@ -98,7 +98,6 @@ fun WishJarScreen(
     BackHandler(onBack = ::navigateBack)
 
     fun drawWish() {
-        AudioEvents.play("jar_reward")
         val category = selectedCategory
         val available = category.wishes.filter { wish ->
             val key = category.id + "|" + wish
@@ -110,6 +109,7 @@ fun WishJarScreen(
             return
         }
 
+        AudioEvents.play("jar_reward")
         val wish = available.random()
         val key = category.id + "|" + wish
         seenKeys = seenKeys + key
