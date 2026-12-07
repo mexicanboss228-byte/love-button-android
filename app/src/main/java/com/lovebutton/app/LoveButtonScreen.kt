@@ -13,8 +13,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -24,6 +26,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -43,6 +46,11 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -57,8 +65,10 @@ import com.lovebutton.app.data.ComplimentEntry
 import com.lovebutton.app.data.ComplimentRepository
 import com.lovebutton.app.data.LocalLoveStore
 import kotlinx.coroutines.launch
+import kotlin.math.cos
+import kotlin.math.sin
 
-private const val APP_VERSION_LABEL = "1.5.0"
+private const val APP_VERSION_LABEL = "1.6.0"
 
 private enum class ActiveDialog {
     NONE, MESSAGE, HUG, WHEN, CALENDAR, THEMES, DEBUG, CLEAR_HISTORY
@@ -105,6 +115,45 @@ private fun vibrateForHug(context: Context) {
     }
 }
 
+
+private fun getLovePulseVibrator(context: Context): Vibrator? {
+    return try {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        vibrator?.takeIf { it.hasVibrator() }
+    } catch (_: SecurityException) {
+        null
+    }
+}
+
+/**
+ * Repeating lub-dub heartbeat: two soft taps followed by a longer resting gap.
+ * The waveform is cancelled as soon as the long press ends.
+ */
+private fun startLoveHeartbeatVibration(vibrator: Vibrator) {
+    try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val timings = longArrayOf(0L, 65L, 95L, 95L, 680L)
+            val amplitudes = intArrayOf(0, 90, 0, 145, 0)
+            vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, 0))
+        }
+    } catch (_: SecurityException) {
+        // Haptics are optional; visual pulse remains available.
+    }
+}
+
+private fun stopLoveHeartbeatVibration(vibrator: Vibrator) {
+    try {
+        vibrator.cancel()
+    } catch (_: SecurityException) {
+        // Ignore devices that block vibration control.
+    }
+}
+
 @Composable
 fun LoveButtonScreen() {
     val context = LocalContext.current
@@ -125,7 +174,6 @@ fun LoveButtonScreen() {
     var lastVersionTap by remember { mutableLongStateOf(0L) }
     var showWishJars by remember { mutableStateOf(false) }
 
-    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val buttonScale = remember { Animatable(1f) }
     val pulse by rememberInfiniteTransition(label = "heart-pulse").animateFloat(
@@ -172,7 +220,6 @@ fun LoveButtonScreen() {
     }
 
     fun onComplimentPressed() {
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         val next = ComplimentRepository.next(compliment, palette.name)
         compliment = next
         val entry = ComplimentEntry(System.currentTimeMillis(), next)
@@ -446,18 +493,206 @@ private fun MainHeartButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.size(236.dp), contentAlignment = Alignment.Center) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    var isPressed by remember { mutableStateOf(false) }
+    var isLongPressActive by remember { mutableStateOf(false) }
+    val currentOnClick by rememberUpdatedState(onClick)
+    val currentOnHold by rememberUpdatedState {
+        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        isLongPressActive = true
+    }
+
+    // Keep the heartbeat running only for the lifetime of the long press.
+    // LaunchedEffect cancellation also stops it if the composable leaves the screen.
+    LaunchedEffect(isLongPressActive) {
+        if (isLongPressActive) {
+            val vibrator = getLovePulseVibrator(context)
+            if (vibrator != null) {
+                try {
+                    startLoveHeartbeatVibration(vibrator)
+                    kotlinx.coroutines.awaitCancellation()
+                } finally {
+                    stopLoveHeartbeatVibration(vibrator)
+                }
+            }
+        }
+    }
+
+    val holdProgress by animateFloatAsState(
+        targetValue = if (isPressed) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (isPressed) 480 else 210,
+            easing = FastOutSlowInEasing
+        ),
+        label = "love-hold-progress"
+    )
+
+    val heartbeat = rememberInfiniteTransition(label = "love-hold-heartbeat")
+    val holdBeat by heartbeat.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.045f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(
+                durationMillis = if (isPressed) 390 else 1450,
+                easing = FastOutSlowInEasing
+            ),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "love-hold-beat"
+    )
+    val particleRotation by heartbeat.animateFloat(
+        initialValue = 0f,
+        targetValue = 360f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2600, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "love-particle-orbit"
+    )
+
+    Box(
+        modifier = modifier.size(236.dp)
+            .semantics {
+                role = Role.Button
+                onClick(label = "Получить комплимент") {
+                    currentOnClick()
+                    true
+                }
+            }
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        isPressed = true
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            isPressed = false
+                            isLongPressActive = false
+                        }
+                    },
+                    onTap = {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        currentOnClick()
+                    },
+                    onLongPress = {
+                        // detectTapGestures suppresses onTap after a long press:
+                        // holding never creates a compliment entry.
+                        currentOnHold()
+                    }
+                )
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val glowRadius = size.minDimension * (0.43f + holdProgress * 0.15f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        palette.softAccent.copy(alpha = 0.38f * holdProgress),
+                        palette.accent.copy(alpha = 0.19f * holdProgress),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = glowRadius
+                ),
+                radius = glowRadius,
+                center = center
+            )
+        }
+
         Box(
-            modifier = Modifier.size(224.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }
-                .background(palette.accent.copy(alpha = 0.16f), CircleShape)
-                .border(1.dp, Color.White.copy(alpha = 0.48f), CircleShape)
+            modifier = Modifier.size(224.dp)
+                .graphicsLayer {
+                    val expandedPulse = pulse + holdProgress * 0.045f
+                    scaleX = expandedPulse * holdBeat
+                    scaleY = expandedPulse * holdBeat
+                }
+                .background(
+                    palette.accent.copy(alpha = 0.16f + holdProgress * 0.12f),
+                    CircleShape
+                )
+                .border(
+                    1.dp + (holdProgress * 1.4f).dp,
+                    Color.White.copy(alpha = 0.48f + holdProgress * 0.34f),
+                    CircleShape
+                )
         )
+
+        Canvas(Modifier.fillMaxSize()) {
+            if (holdProgress > 0.01f) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val orbit = size.minDimension * (0.405f + holdProgress * 0.065f)
+                val particleRadius = (1.3f + holdProgress * 1.8f).dp.toPx()
+
+                for (index in 0 until 12) {
+                    val angle = (particleRotation + index * 30f) * (Math.PI.toFloat() / 180f)
+                    val point = Offset(
+                        x = center.x + cos(angle) * orbit,
+                        y = center.y + sin(angle) * orbit
+                    )
+                    val alpha = 0.82f * holdProgress
+
+                    when (palette) {
+                        LovePalette.ROSE -> {
+                            rotate(degrees = particleRotation + index * 30f, pivot = point) {
+                                drawOval(
+                                    color = palette.softAccent.copy(alpha = alpha),
+                                    topLeft = Offset(point.x - particleRadius, point.y - particleRadius * 1.8f),
+                                    size = androidx.compose.ui.geometry.Size(
+                                        particleRadius * 2f,
+                                        particleRadius * 3.6f
+                                    )
+                                )
+                            }
+                        }
+                        LovePalette.NIGHT -> {
+                            drawCircle(
+                                color = palette.accent.copy(alpha = alpha),
+                                radius = particleRadius * 0.72f,
+                                center = point
+                            )
+                            val ray = particleRadius * 2.1f
+                            drawLine(
+                                color = Color.White.copy(alpha = alpha * 0.78f),
+                                start = Offset(point.x - ray, point.y),
+                                end = Offset(point.x + ray, point.y),
+                                strokeWidth = 1.dp.toPx()
+                            )
+                            drawLine(
+                                color = Color.White.copy(alpha = alpha * 0.78f),
+                                start = Offset(point.x, point.y - ray),
+                                end = Offset(point.x, point.y + ray),
+                                strokeWidth = 1.dp.toPx()
+                            )
+                        }
+                        LovePalette.PEACH -> {
+                            drawCircle(
+                                color = palette.softAccent.copy(alpha = alpha),
+                                radius = particleRadius,
+                                center = point
+                            )
+                            drawCircle(
+                                color = Color.White.copy(alpha = alpha * 0.7f),
+                                radius = particleRadius * 0.42f,
+                                center = point
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
         Image(
             painter = painterResource(palette.heartRes),
             contentDescription = "Получить комплимент",
             modifier = Modifier.size(220.dp)
-                .graphicsLayer { scaleX = scale; scaleY = scale }
-                .clickable(onClick = onClick),
+                .graphicsLayer {
+                    val holdScale = 1f + holdProgress * 0.075f
+                    scaleX = scale * holdScale * holdBeat
+                    scaleY = scale * holdScale * holdBeat
+                },
             contentScale = ContentScale.Fit
         )
         Text(
@@ -467,7 +702,6 @@ private fun MainHeartButton(
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.7.sp,
             modifier = Modifier.align(Alignment.Center).offset(y = 43.dp)
-                .clickable(onClick = onClick)
         )
     }
 }
