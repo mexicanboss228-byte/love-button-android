@@ -1,0 +1,42 @@
+name: One-time original graphics import
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/graphics-import-once.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    if: contains(github.event.head_commit.message, '[graphics-import-bootstrap]')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download and integrate validated source archive
+        env:
+          SOURCE_URL: "https://uc4d5f645d2fb8f498a8f110d492.dl.dropboxusercontent.com/cd/0/get/DNVNWMa15Psu2DZsotIN0QVQyUhwMc1oqgxOIDBTcIth_omcgZLWHmnjdaKWcmk97tLLNJv8O9Ak1ys9SffIBBS_8nsxpot8K4NuM4ZaGqaGC-G97Kc1ihzvXZrJJM5PIQtfmA0tkhV9mH3-tr9qV5aAL2FUAK9UNUZyxjqXzBDlXw/file?c_luid=3501a7ad"
+        run: |
+          set -euo pipefail
+          echo "::add-mask::$SOURCE_URL"
+          curl --fail --location --silent --show-error "$SOURCE_URL" -o /tmp/lovebutton-source.zip
+          unzip -t /tmp/lovebutton-source.zip
+          mkdir -p /tmp/lovebutton-source
+          unzip -q /tmp/lovebutton-source.zip -d /tmp/lovebutton-source
+          SRC="/tmp/lovebutton-source/love-button-android-main"
+          test -d "$SRC/app/src/main/res/drawable-nodpi"
+          test -f "$SRC/GRAPHICS_INTEGRATION_RU.md"
+          cp -a "$SRC/." .
+          COUNT=$(find app/src/main/res/drawable-nodpi -maxdepth 1 -type f -name 'asset_*.png' | wc -l)
+          test "$COUNT" -eq 15
+          rm -f .github/workflows/graphics-import-once.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --check
+          git commit -m "Integrate original generated graphics"
+          git push origin HEAD:main
