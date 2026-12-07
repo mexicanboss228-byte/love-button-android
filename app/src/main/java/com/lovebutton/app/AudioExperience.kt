@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import android.media.AudioAttributes
 import android.media.SoundPool
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -147,6 +149,8 @@ internal class AudioController(context: Context) {
         private set
 
     private val player: ExoPlayer = ExoPlayer.Builder(appContext).build()
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var fadeRunnable: Runnable? = null
     private val soundPool: SoundPool
     private val loadedSounds = mutableMapOf<String, Int>()
     private val readySounds = mutableSetOf<Int>()
@@ -191,7 +195,15 @@ internal class AudioController(context: Context) {
     fun setMusicEnabled(enabled: Boolean) {
         musicEnabled = enabled
         preferences.edit().putBoolean(KEY_MUSIC_ENABLED, enabled).apply()
-        if (enabled) playCurrentTheme() else player.pause()
+        if (enabled) {
+            player.volume = 0f
+            playCurrentTheme()
+        } else {
+            fadeTo(0f) {
+                player.pause()
+                player.volume = musicVolume
+            }
+        }
     }
 
     fun setEffectsEnabled(enabled: Boolean) {
@@ -202,6 +214,8 @@ internal class AudioController(context: Context) {
     fun setMusicVolume(value: Float) {
         musicVolume = value.coerceIn(0f, 1f)
         preferences.edit().putFloat(KEY_MUSIC_VOLUME, musicVolume).apply()
+        fadeRunnable?.let(mainHandler::removeCallbacks)
+        fadeRunnable = null
         player.volume = musicVolume
     }
 
@@ -217,8 +231,17 @@ internal class AudioController(context: Context) {
         soundPool.play(sample, effectsVolume, effectsVolume, 1, 0, 1f)
     }
 
-    fun pauseForBackground() { if (!released) player.pause() }
-    fun resumeForForeground() { if (musicEnabled && !released) playCurrentTheme() }
+    fun pauseForBackground() {
+        if (released) return
+        fadeRunnable?.let(mainHandler::removeCallbacks)
+        fadeRunnable = null
+        player.pause()
+        player.volume = musicVolume
+    }
+
+    fun resumeForForeground() {
+        if (musicEnabled && !released) playCurrentTheme()
+    }
 
     private fun playCurrentTheme() {
         if (released || !musicEnabled) return
@@ -230,15 +253,55 @@ internal class AudioController(context: Context) {
         }
         val resource = appContext.resources.getIdentifier(fileName, "raw", appContext.packageName)
         if (resource == 0) return
-        player.volume = musicVolume
-        if (activeMusicResource != resource) {
-            activeMusicResource = resource
-            player.setMediaItem(
-                MediaItem.fromUri(Uri.parse("android.resource://${appContext.packageName}/$resource"))
-            )
-            player.prepare()
+
+        if (activeMusicResource != resource && player.isPlaying) {
+            fadeTo(0f) {
+                loadAndPlay(resource)
+                fadeTo(musicVolume)
+            }
+        } else if (activeMusicResource != resource) {
+            loadAndPlay(resource)
+            player.volume = 0f
+            player.play()
+            fadeTo(musicVolume)
+        } else if (!player.isPlaying) {
+            player.volume = 0f
+            player.play()
+            fadeTo(musicVolume)
+        } else {
+            player.play()
         }
-        player.play()
+    }
+
+    private fun loadAndPlay(resource: Int) {
+        activeMusicResource = resource
+        player.setMediaItem(
+            MediaItem.fromUri(Uri.parse("android.resource://${appContext.packageName}/$resource"))
+        )
+        player.prepare()
+    }
+
+    private fun fadeTo(target: Float, onFinished: (() -> Unit)? = null) {
+        fadeRunnable?.let(mainHandler::removeCallbacks)
+        val start = player.volume
+        var step = 0
+        val steps = 8
+        val task = object : Runnable {
+            override fun run() {
+                if (released) return
+                step += 1
+                val fraction = step.toFloat() / steps
+                player.volume = start + (target - start) * fraction
+                if (step < steps) {
+                    mainHandler.postDelayed(this, 25L)
+                } else {
+                    fadeRunnable = null
+                    onFinished?.invoke()
+                }
+            }
+        }
+        fadeRunnable = task
+        mainHandler.post(task)
     }
 
     fun release() {
