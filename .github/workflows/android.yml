@@ -55,7 +55,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
-          name: LoveButton-1.6.0-PR-${{ github.run_number }}
+          name: LoveButton-1.7.0-PR-${{ github.run_number }}
           path: LoveButton.apk
           if-no-files-found: error
           retention-days: 7
