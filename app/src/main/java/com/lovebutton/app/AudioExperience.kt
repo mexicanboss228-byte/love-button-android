@@ -181,12 +181,21 @@ internal class AudioController(context: Context) {
         soundPool.setOnLoadCompleteListener { _, sampleId, status ->
             if (status == 0) readySounds.add(sampleId)
         }
-        listOf(
-            "heart_tap", "heart_pulse", "favorite_add", "favorite_remove",
-            "wish_add", "wish_complete", "jar_open", "jar_reward"
-        ).forEach { name ->
-            val resource = appContext.resources.getIdentifier(name, "raw", appContext.packageName)
-            if (resource != 0) loadedSounds[name] = soundPool.load(appContext, resource, 1)
+        // The supplied heart-pulse and wish-reward recordings are reversed in the audio pack.
+        // Keep the app's semantic event names stable while loading the matching recordings.
+        val soundResources = mapOf(
+            "heart_tap" to "heart_tap",
+            "heart_pulse" to "jar_reward",
+            "favorite_add" to "favorite_add",
+            "favorite_remove" to "favorite_remove",
+            "wish_add" to "wish_add",
+            "wish_complete" to "wish_complete",
+            "jar_open" to "jar_open",
+            "jar_reward" to "heart_pulse"
+        )
+        soundResources.forEach { (eventName, resourceName) ->
+            val resource = appContext.resources.getIdentifier(resourceName, "raw", appContext.packageName)
+            if (resource != 0) loadedSounds[eventName] = soundPool.load(appContext, resource, 1)
         }
         themePreferences.registerOnSharedPreferenceChangeListener(preferenceListener)
     }
