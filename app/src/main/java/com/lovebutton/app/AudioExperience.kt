@@ -169,6 +169,7 @@ internal class AudioController(context: Context) {
                 .build(),
             true
         )
+        player.setHandleAudioBecomingNoisy(true)
         player.repeatMode = Player.REPEAT_MODE_ONE
         player.volume = musicVolume
 
