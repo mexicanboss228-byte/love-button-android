@@ -128,7 +128,7 @@ object AudioEvents {
     fun play(effect: String) { controller?.playEffect(effect) }
 }
 
-private class AudioController(context: Context) {
+internal class AudioController(context: Context) {
     private val appContext = context.applicationContext
     private val preferences: SharedPreferences =
         appContext.getSharedPreferences("love_button_audio", Context.MODE_PRIVATE)
