@@ -25,7 +25,20 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/lovebutton-dropbox
           curl --fail --location --retry 3 "$DROPBOX_FOLDER_URL" -o /tmp/lovebutton-dropbox/shared-folder.zip
-          unzip -q /tmp/lovebutton-dropbox/shared-folder.zip -d /tmp/lovebutton-dropbox/unpacked
+          python3 - <<'PY'
+          import zipfile
+          from pathlib import PurePosixPath
+          archive = zipfile.ZipFile("/tmp/lovebutton-dropbox/shared-folder.zip")
+          root = "/tmp/lovebutton-dropbox/unpacked"
+          for item in archive.infolist():
+              name = item.filename.lstrip("/")
+              if not name or name in (".", ".."):
+                  continue
+              target = PurePosixPath(name)
+              if target.is_absolute() or ".." in target.parts:
+                  raise SystemExit(f"Unsafe Dropbox ZIP entry: {item.filename}")
+              archive.extract(item, root)
+          PY
           MUSIC_ZIP="$(find /tmp/lovebutton-dropbox/unpacked -type f -name 'love_button_audio_pack_1_7_0.zip' -print -quit)"
           SFX_ZIP="$(find /tmp/lovebutton-dropbox/unpacked -type f -name 'love_button_1_7_0_sound_effects.zip' -print -quit)"
           test -n "$MUSIC_ZIP"
