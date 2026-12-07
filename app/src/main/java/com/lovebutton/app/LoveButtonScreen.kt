@@ -116,24 +116,41 @@ private fun vibrateForHug(context: Context) {
 }
 
 
-private fun vibrateForLovePulse(context: Context) {
-    try {
+private fun getLovePulseVibrator(context: Context): Vibrator? {
+    return try {
         val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             context.getSystemService(VibratorManager::class.java)?.defaultVibrator
         } else {
             @Suppress("DEPRECATION")
             context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-        } ?: return
+        }
+        vibrator?.takeIf { it.hasVibrator() }
+    } catch (_: SecurityException) {
+        null
+    }
+}
 
-        if (!vibrator.hasVibrator()) return
+/**
+ * Repeating lub-dub heartbeat: two soft taps followed by a longer resting gap.
+ * The waveform is cancelled as soon as the long press ends.
+ */
+private fun startLoveHeartbeatVibration(vibrator: Vibrator) {
+    try {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator.vibrate(VibrationEffect.createOneShot(34L, 72))
-        } else {
-            @Suppress("DEPRECATION")
-            vibrator.vibrate(34L)
+            val timings = longArrayOf(0L, 65L, 95L, 95L, 680L)
+            val amplitudes = intArrayOf(0, 90, 0, 145, 0)
+            vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, 0))
         }
     } catch (_: SecurityException) {
-        // Вибрация необязательна: жест и анимация работают и без неё.
+        // Haptics are optional; visual pulse remains available.
+    }
+}
+
+private fun stopLoveHeartbeatVibration(vibrator: Vibrator) {
+    try {
+        vibrator.cancel()
+    } catch (_: SecurityException) {
+        // Ignore devices that block vibration control.
     }
 }
 
@@ -479,10 +496,27 @@ private fun MainHeartButton(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     var isPressed by remember { mutableStateOf(false) }
+    var isLongPressActive by remember { mutableStateOf(false) }
     val currentOnClick by rememberUpdatedState(onClick)
     val currentOnHold by rememberUpdatedState {
         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-        vibrateForLovePulse(context)
+        isLongPressActive = true
+    }
+
+    // Keep the heartbeat running only for the lifetime of the long press.
+    // LaunchedEffect cancellation also stops it if the composable leaves the screen.
+    LaunchedEffect(isLongPressActive) {
+        if (isLongPressActive) {
+            val vibrator = getLovePulseVibrator(context)
+            if (vibrator != null) {
+                try {
+                    startLoveHeartbeatVibration(vibrator)
+                    kotlinx.coroutines.awaitCancellation()
+                } finally {
+                    stopLoveHeartbeatVibration(vibrator)
+                }
+            }
+        }
     }
 
     val holdProgress by animateFloatAsState(
@@ -534,6 +568,7 @@ private fun MainHeartButton(
                             tryAwaitRelease()
                         } finally {
                             isPressed = false
+                            isLongPressActive = false
                         }
                     },
                     onTap = {
