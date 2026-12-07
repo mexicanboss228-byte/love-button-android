@@ -15,6 +15,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
@@ -24,6 +25,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -56,9 +59,12 @@ import androidx.compose.ui.unit.sp
 import com.lovebutton.app.data.ComplimentEntry
 import com.lovebutton.app.data.ComplimentRepository
 import com.lovebutton.app.data.LocalLoveStore
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.cos
+import kotlin.math.sin
 
-private const val APP_VERSION_LABEL = "1.5.0"
+private const val APP_VERSION_LABEL = "1.6.0"
 
 private enum class ActiveDialog {
     NONE, MESSAGE, HUG, WHEN, CALENDAR, THEMES, DEBUG, CLEAR_HISTORY
@@ -105,6 +111,27 @@ private fun vibrateForHug(context: Context) {
     }
 }
 
+private fun vibrateForLovePulse(context: Context) {
+    try {
+        val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        } ?: return
+
+        if (!vibrator.hasVibrator()) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createOneShot(32L, 68))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(32L)
+        }
+    } catch (_: SecurityException) {
+        // Тактильный отклик необязателен: приложение продолжает работать без него.
+    }
+}
+
 @Composable
 fun LoveButtonScreen() {
     val context = LocalContext.current
@@ -125,7 +152,6 @@ fun LoveButtonScreen() {
     var lastVersionTap by remember { mutableLongStateOf(0L) }
     var showWishJars by remember { mutableStateOf(false) }
 
-    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val buttonScale = remember { Animatable(1f) }
     val pulse by rememberInfiniteTransition(label = "heart-pulse").animateFloat(
@@ -172,7 +198,6 @@ fun LoveButtonScreen() {
     }
 
     fun onComplimentPressed() {
-        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         val next = ComplimentRepository.next(compliment, palette.name)
         compliment = next
         val entry = ComplimentEntry(System.currentTimeMillis(), next)
@@ -446,18 +471,140 @@ private fun MainHeartButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier.size(236.dp), contentAlignment = Alignment.Center) {
+    val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    var holdHapticTriggered by remember { mutableStateOf(false) }
+
+    val holdProgress by animateFloatAsState(
+        targetValue = if (isPressed) 1f else 0f,
+        animationSpec = tween(
+            durationMillis = if (isPressed) 520 else 190,
+            easing = FastOutSlowInEasing
+        ),
+        label = "love-hold-progress"
+    )
+    val holdScale by animateFloatAsState(
+        targetValue = if (isPressed) 1.075f else 1f,
+        animationSpec = tween(
+            durationMillis = if (isPressed) 520 else 170,
+            easing = FastOutSlowInEasing
+        ),
+        label = "love-hold-scale"
+    )
+
+    LaunchedEffect(isPressed) {
+        if (isPressed) {
+            holdHapticTriggered = false
+            delay(430L)
+            if (isPressed) {
+                holdHapticTriggered = true
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                vibrateForLovePulse(context)
+            }
+        }
+    }
+
+    Box(
+        modifier = modifier.size(236.dp)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = {
+                    if (!holdHapticTriggered) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
+                    holdHapticTriggered = false
+                    onClick()
+                }
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val glowRadius = size.minDimension * (0.43f + holdProgress * 0.12f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        palette.softAccent.copy(alpha = 0.34f * holdProgress),
+                        palette.accent.copy(alpha = 0.16f * holdProgress),
+                        Color.Transparent
+                    ),
+                    center = center,
+                    radius = glowRadius
+                ),
+                radius = glowRadius,
+                center = center
+            )
+        }
+
         Box(
-            modifier = Modifier.size(224.dp).graphicsLayer { scaleX = pulse; scaleY = pulse }
-                .background(palette.accent.copy(alpha = 0.16f), CircleShape)
-                .border(1.dp, Color.White.copy(alpha = 0.48f), CircleShape)
+            modifier = Modifier.size(224.dp)
+                .graphicsLayer {
+                    val breathingScale = pulse + holdProgress * 0.035f
+                    scaleX = breathingScale
+                    scaleY = breathingScale
+                }
+                .background(
+                    palette.accent.copy(alpha = 0.16f + holdProgress * 0.10f),
+                    CircleShape
+                )
+                .border(
+                    1.dp + (holdProgress * 1.2f).dp,
+                    Color.White.copy(alpha = 0.48f + holdProgress * 0.30f),
+                    CircleShape
+                )
         )
+
+        Canvas(Modifier.fillMaxSize()) {
+            if (holdProgress > 0.01f) {
+                val center = Offset(size.width / 2f, size.height / 2f)
+                val particleOrbit = size.minDimension * (0.405f + holdProgress * 0.075f)
+                val particleRadius = (1.4f + holdProgress * 2.0f).dp.toPx()
+                for (index in 0 until 10) {
+                    val angle = index * (6.2831855f / 10f) - 1.5707963f
+                    val point = Offset(
+                        x = center.x + cos(angle) * particleOrbit,
+                        y = center.y + sin(angle) * particleOrbit
+                    )
+                    val particleColor = if (index % 2 == 0) {
+                        palette.softAccent
+                    } else {
+                        palette.accent
+                    }
+                    drawCircle(
+                        color = particleColor.copy(alpha = 0.78f * holdProgress),
+                        radius = particleRadius,
+                        center = point
+                    )
+                    if (index % 2 == 0) {
+                        val ray = particleRadius * 1.9f
+                        drawLine(
+                            color = Color.White.copy(alpha = 0.62f * holdProgress),
+                            start = Offset(point.x - ray, point.y),
+                            end = Offset(point.x + ray, point.y),
+                            strokeWidth = 1.dp.toPx()
+                        )
+                        drawLine(
+                            color = Color.White.copy(alpha = 0.62f * holdProgress),
+                            start = Offset(point.x, point.y - ray),
+                            end = Offset(point.x, point.y + ray),
+                            strokeWidth = 1.dp.toPx()
+                        )
+                    }
+                }
+            }
+        }
+
         Image(
             painter = painterResource(palette.heartRes),
             contentDescription = "Получить комплимент",
             modifier = Modifier.size(220.dp)
-                .graphicsLayer { scaleX = scale; scaleY = scale }
-                .clickable(onClick = onClick),
+                .graphicsLayer {
+                    scaleX = scale * holdScale
+                    scaleY = scale * holdScale
+                },
             contentScale = ContentScale.Fit
         )
         Text(
@@ -467,7 +614,6 @@ private fun MainHeartButton(
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.7.sp,
             modifier = Modifier.align(Alignment.Center).offset(y = 43.dp)
-                .clickable(onClick = onClick)
         )
     }
 }
