@@ -48,7 +48,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 
 @Composable
-fun AudioExperience(content: @Composable () -> Unit) {
+fun AudioExperience(showSettingsButton: Boolean = true, content: @Composable () -> Unit) {
     val context = LocalContext.current.applicationContext
     val lifecycleOwner = LocalContext.current as LifecycleOwner
     val controller = remember { AudioController(context) }
@@ -74,18 +74,20 @@ fun AudioExperience(content: @Composable () -> Unit) {
 
     Box {
         content()
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 22.dp, end = 64.dp)
-                .zIndex(10f)
-                .width(42.dp)
-                .height(42.dp)
-                .clip(CircleShape)
-                .clickable { showSettings = true },
-            contentAlignment = Alignment.Center
-        ) {
-            Text("♫", color = Color(0xFFD85C87), fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+        if (showSettingsButton) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 22.dp, end = 64.dp)
+                    .zIndex(10f)
+                    .width(42.dp)
+                    .height(42.dp)
+                    .clip(CircleShape)
+                    .clickable { showSettings = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("♫", color = Color(0xFFD85C87), fontSize = 23.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 
