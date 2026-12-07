@@ -220,6 +220,7 @@ fun LoveButtonScreen() {
     }
 
     fun onComplimentPressed() {
+        AudioEvents.play("heart_tap")
         val next = ComplimentRepository.next(compliment, palette.name)
         compliment = next
         val entry = ComplimentEntry(System.currentTimeMillis(), next)
@@ -239,8 +240,10 @@ fun LoveButtonScreen() {
     fun toggleFavorite() {
         val current = compliment ?: return
         if (favorites.contains(current)) {
+            AudioEvents.play("favorite_remove")
             favorites.remove(current)
         } else {
+            AudioEvents.play("favorite_add")
             favorites.add(current)
         }
         store.saveFavorites(favorites)
@@ -576,6 +579,7 @@ private fun MainHeartButton(
                         currentOnClick()
                     },
                     onLongPress = {
+                        AudioEvents.play("heart_pulse")
                         // detectTapGestures suppresses onTap after a long press:
                         // holding never creates a compliment entry.
                         currentOnHold()
