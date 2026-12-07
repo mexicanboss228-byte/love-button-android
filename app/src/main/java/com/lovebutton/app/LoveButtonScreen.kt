@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
 
-private const val APP_VERSION_LABEL = "1.6.0"
+private const val APP_VERSION_LABEL = "1.7.0"
 
 private enum class ActiveDialog {
     NONE, MESSAGE, HUG, WHEN, CALENDAR, THEMES, DEBUG, CLEAR_HISTORY
