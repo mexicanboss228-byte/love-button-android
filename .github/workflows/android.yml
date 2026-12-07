@@ -51,6 +51,15 @@ jobs:
       - name: Prepare directly installable APK
         run: cp app/build/outputs/apk/debug/app-debug.apk LoveButton.apk
 
+      - name: Upload installable APK for pull request testing
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: LoveButton-1.6.0-PR-${{ github.run_number }}
+          path: LoveButton.apk
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Publish APK as a GitHub Release
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
