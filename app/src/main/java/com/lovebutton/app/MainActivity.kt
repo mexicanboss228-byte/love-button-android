@@ -57,7 +57,7 @@ class MainActivity : ComponentActivity() {
                     if (showIntroScreen) {
                         LaunchIntroScreen(onFinished = { showIntro = false })
                     } else {
-                        LoveButtonScreen()
+                        AudioExperience { LoveButtonScreen() }
                     }
                 }
             }
