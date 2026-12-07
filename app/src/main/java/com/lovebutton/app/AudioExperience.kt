@@ -107,17 +107,17 @@ private fun AudioSettingsDialog(controller: AudioController, onDismiss: () -> Un
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Фоновая музыка", modifier = Modifier.weight(1f))
-                    Switch(checked = controller.musicEnabled, onCheckedChange = controller::setMusicEnabled)
+                    Switch(checked = controller.musicEnabled, onCheckedChange = controller::updateMusicEnabled)
                 }
                 Text("Громкость музыки")
-                Slider(value = controller.musicVolume, onValueChange = controller::setMusicVolume, valueRange = 0f..1f)
+                Slider(value = controller.musicVolume, onValueChange = controller::updateMusicVolume, valueRange = 0f..1f)
                 Spacer(Modifier.height(2.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Звуковые эффекты", modifier = Modifier.weight(1f))
-                    Switch(checked = controller.effectsEnabled, onCheckedChange = controller::setEffectsEnabled)
+                    Switch(checked = controller.effectsEnabled, onCheckedChange = controller::updateEffectsEnabled)
                 }
                 Text("Громкость эффектов")
-                Slider(value = controller.effectsVolume, onValueChange = controller::setEffectsVolume, valueRange = 0f..1f)
+                Slider(value = controller.effectsVolume, onValueChange = controller::updateEffectsVolume, valueRange = 0f..1f)
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Готово") } },
@@ -193,7 +193,7 @@ internal class AudioController(context: Context) {
 
     fun start() { if (musicEnabled) playCurrentTheme() }
 
-    fun setMusicEnabled(enabled: Boolean) {
+    fun updateMusicEnabled(enabled: Boolean) {
         musicEnabled = enabled
         preferences.edit().putBoolean(KEY_MUSIC_ENABLED, enabled).apply()
         if (enabled) {
@@ -207,12 +207,12 @@ internal class AudioController(context: Context) {
         }
     }
 
-    fun setEffectsEnabled(enabled: Boolean) {
+    fun updateEffectsEnabled(enabled: Boolean) {
         effectsEnabled = enabled
         preferences.edit().putBoolean(KEY_EFFECTS_ENABLED, enabled).apply()
     }
 
-    fun setMusicVolume(value: Float) {
+    fun updateMusicVolume(value: Float) {
         musicVolume = value.coerceIn(0f, 1f)
         preferences.edit().putFloat(KEY_MUSIC_VOLUME, musicVolume).apply()
         fadeRunnable?.let(mainHandler::removeCallbacks)
@@ -220,7 +220,7 @@ internal class AudioController(context: Context) {
         player.volume = musicVolume
     }
 
-    fun setEffectsVolume(value: Float) {
+    fun updateEffectsVolume(value: Float) {
         effectsVolume = value.coerceIn(0f, 1f)
         preferences.edit().putFloat(KEY_EFFECTS_VOLUME, effectsVolume).apply()
     }
