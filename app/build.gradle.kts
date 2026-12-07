@@ -15,8 +15,8 @@ android {
         applicationId = "com.lovebutton.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.6.0"
+        versionCode = 8
+        versionName = "1.7.0"
     }
 
     buildFeatures {
@@ -38,6 +38,7 @@ kotlin {
 dependencies {
     testImplementation("junit:junit:4.13.2")
     implementation("androidx.activity:activity-compose:1.13.0")
+    implementation("androidx.media3:media3-exoplayer:1.9.0")
 
     val composeBom = platform("androidx.compose:compose-bom:2026.11.01")
     implementation(composeBom)

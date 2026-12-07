@@ -68,7 +68,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.cos
 import kotlin.math.sin
 
-private const val APP_VERSION_LABEL = "1.6.0"
+private const val APP_VERSION_LABEL = "1.7.0"
 
 private enum class ActiveDialog {
     NONE, MESSAGE, HUG, WHEN, CALENDAR, THEMES, DEBUG, CLEAR_HISTORY
@@ -220,6 +220,7 @@ fun LoveButtonScreen() {
     }
 
     fun onComplimentPressed() {
+        AudioEvents.play("heart_tap")
         val next = ComplimentRepository.next(compliment, palette.name)
         compliment = next
         val entry = ComplimentEntry(System.currentTimeMillis(), next)
@@ -239,8 +240,10 @@ fun LoveButtonScreen() {
     fun toggleFavorite() {
         val current = compliment ?: return
         if (favorites.contains(current)) {
+            AudioEvents.play("favorite_remove")
             favorites.remove(current)
         } else {
+            AudioEvents.play("favorite_add")
             favorites.add(current)
         }
         store.saveFavorites(favorites)
@@ -576,6 +579,7 @@ private fun MainHeartButton(
                         currentOnClick()
                     },
                     onLongPress = {
+                        AudioEvents.play("heart_pulse")
                         // detectTapGestures suppresses onTap after a long press:
                         // holding never creates a compliment entry.
                         currentOnHold()

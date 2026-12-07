@@ -49,15 +49,17 @@ class MainActivity : ComponentActivity() {
         setContent {
             LoveButtonTheme {
                 var showIntro by rememberSaveable { mutableStateOf(true) }
-                Crossfade(
-                    targetState = showIntro,
-                    animationSpec = tween(durationMillis = 420),
-                    label = "launch-screen-transition"
-                ) { showIntroScreen ->
-                    if (showIntroScreen) {
-                        LaunchIntroScreen(onFinished = { showIntro = false })
-                    } else {
-                        LoveButtonScreen()
+                AudioExperience(showSettingsButton = !showIntro) {
+                    Crossfade(
+                        targetState = showIntro,
+                        animationSpec = tween(durationMillis = 420),
+                        label = "launch-screen-transition"
+                    ) { showIntroScreen ->
+                        if (showIntroScreen) {
+                            LaunchIntroScreen(onFinished = { showIntro = false })
+                        } else {
+                            LoveButtonScreen()
+                        }
                     }
                 }
             }

@@ -78,6 +78,7 @@ fun WishJarScreen(
     } ?: WishJarRepository.categories.first()
 
     fun openCategory(category: WishCategory) {
+        AudioEvents.play("jar_open")
         selectedCategoryId = category.id
         currentWish = null
         statusMessage = null
@@ -108,6 +109,7 @@ fun WishJarScreen(
             return
         }
 
+        AudioEvents.play("jar_reward")
         val wish = available.random()
         val key = category.id + "|" + wish
         seenKeys = seenKeys + key
@@ -143,9 +145,11 @@ fun WishJarScreen(
         val wish = currentWish ?: return
         val favorite = WishFavorite(selectedCategory.id, wish)
         if (favorites.contains(favorite)) {
+            AudioEvents.play("favorite_remove")
             favorites.remove(favorite)
             statusMessage = "Убрано из избранного."
         } else {
+            AudioEvents.play("favorite_add")
             favorites.add(favorite)
             statusMessage = "Сохранено в избранное. ♡"
         }
@@ -228,6 +232,7 @@ fun WishJarScreen(
                     onReshuffle = ::reshuffleCategory,
                     onFavorite = ::toggleFavorite,
                     onWant = {
+                        AudioEvents.play("wish_add")
                         statusMessage = "Пусть это желание станет вашим следующим маленьким воспоминанием. ♡"
                     },
                     onAnother = ::drawWish
